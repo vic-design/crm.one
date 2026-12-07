@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ClientDetailTypeScope;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -11,33 +12,37 @@ class ClientDetailTypeSeeder extends Seeder
     {
         $types = [
             // Для физических лиц
-            ['name' => 'Серия и номер паспорта', 'client_type' => 'individual', 'is_system' => true],
-            ['name' => 'Дата выдачи паспорта', 'client_type' => 'individual', 'is_system' => true],
-            ['name' => 'Кем выдан паспорт', 'client_type' => 'individual', 'is_system' => true],
-            ['name' => 'СНИЛС', 'client_type' => 'individual', 'is_system' => true],
-            ['name' => 'Дата рождения', 'client_type' => 'individual', 'is_system' => true],
+            ['name' => 'Серия и номер паспорта', 'scope' => ClientDetailTypeScope::INDIVIDUAL],
+            ['name' => 'Дата выдачи паспорта', 'scope' => ClientDetailTypeScope::INDIVIDUAL],
+            ['name' => 'Кем выдан паспорт', 'scope' => ClientDetailTypeScope::INDIVIDUAL],
+            ['name' => 'СНИЛС', 'scope' => ClientDetailTypeScope::INDIVIDUAL],
+            ['name' => 'Дата рождения', 'scope' => ClientDetailTypeScope::INDIVIDUAL],
 
             // Для юридических лиц
-            ['name' => 'ИНН', 'client_type' => 'legal', 'is_system' => true],
-            ['name' => 'КПП', 'client_type' => 'legal', 'is_system' => true],
-            ['name' => 'ОГРН', 'client_type' => 'legal', 'is_system' => true],
-            ['name' => 'Юридический адрес', 'client_type' => 'legal', 'is_system' => true],
-            ['name' => 'Фактический адрес', 'client_type' => 'legal', 'is_system' => true],
-            ['name' => 'ФИО Генерального директора', 'client_type' => 'legal', 'is_system' => true],
-            ['name' => 'Банк и БИК', 'client_type' => 'legal', 'is_system' => true],
+            ['name' => 'ИНН', 'scope' => ClientDetailTypeScope::LEGAL],
+            ['name' => 'КПП', 'scope' => ClientDetailTypeScope::LEGAL],
+            ['name' => 'ОГРН', 'scope' => ClientDetailTypeScope::LEGAL],
+            ['name' => 'Юридический адрес', 'scope' => ClientDetailTypeScope::LEGAL],
+            ['name' => 'Фактический адрес', 'scope' => ClientDetailTypeScope::LEGAL],
+            ['name' => 'ФИО Генерального директора', 'scope' => ClientDetailTypeScope::LEGAL],
+            ['name' => 'Банк и БИК', 'scope' => ClientDetailTypeScope::LEGAL],
 
             // Для сотрудников
-            ['name' => 'Должность', 'client_type' => 'employee', 'is_system' => true],
-            ['name' => 'Внутренний телефон', 'client_type' => 'employee', 'is_system' => true],
-            ['name' => 'Рабочий email', 'client_type' => 'employee', 'is_system' => true],
-            ['name' => 'Отдел', 'client_type' => 'employee', 'is_system' => true],
+            ['name' => 'Должность', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+            ['name' => 'Внутренний телефон', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+            ['name' => 'Рабочий email', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+            ['name' => 'Отдел', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+
+            // Универсальные (и для физлиц, и для сотрудников)
+            ['name' => 'Телефон', 'scope' => ClientDetailTypeScope::BOTH],
+            ['name' => 'Email', 'scope' => ClientDetailTypeScope::BOTH],
         ];
 
         foreach ($types as $type) {
             DB::table('client_detail_types')->insert([
                 'name' => $type['name'],
-                'client_type' => $type['client_type'],
-                'is_system' => $type['is_system'],
+                'client_type' => $type['scope']->value,
+                'is_system' => true,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
