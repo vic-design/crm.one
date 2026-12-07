@@ -23,16 +23,15 @@ return new class extends Migration
             ]);
 
         Schema::table('contacts', function (Blueprint $table) {
-            if (Schema::hasColumn('contacts', 'user_profile_id')) {
-                $table->dropColumn('user_profile_id');
-            }
+            $table->dropForeign(['user_profile_id']);
+            $table->dropColumn('user_profile_id');
         });
 
         Schema::table('contacts', function (Blueprint $table) {
             $table->unsignedBigInteger('contactable_id')->nullable(false)->change();
             $table->string('contactable_type')->nullable(false)->change();
 
-            $table->index(['contactable_type', 'contactable_id']);
+            $table->index(['contactable_type', 'contactable_id'], 'contacts_contactable_index');
         });
     }
 
@@ -50,7 +49,9 @@ return new class extends Migration
 
         Schema::table('contacts', function (Blueprint $table) {
             $table->dropColumn(['contactable_id', 'contactable_type']);
-            $table->index('user_profile_id');
+            $table->dropIndex('contacts_contactable_index');
+
+            $table->foreign('user_profile_id')->references('id')->on('user_profiles')->cascadeOnDelete();
         });
     }
 };
