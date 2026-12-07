@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ClientDetailTypesController;
+use App\Http\Controllers\ClientsController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\TagsController;
 use App\Http\Controllers\UsersController;
@@ -31,6 +33,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::resource('tags', TagsController::class)->except(['create', 'edit']);
+    Route::resource('clients', ClientsController::class);
+
+    Route::resource('client-detail-types', ClientDetailTypesController::class)
+        ->middleware('can:manage client detail types');
 
     Route::prefix('api')->group(function() {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');

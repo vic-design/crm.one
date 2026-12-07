@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -31,7 +32,6 @@ class UserProfile extends Model
             ->setDescriptionForEvent(fn(string $eventName) => "Профиль пользователя был {$this->getActionLabel($eventName)}");
     }
 
-
     /**
      * Summary of user
      * @return BelongsTo<User, UserProfile>
@@ -39,15 +39,6 @@ class UserProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /**
-     * Summary of contacts
-     * @return HasMany<Contact, UserProfile>
-     */
-    public function contacts(): HasMany
-    {
-        return $this->hasMany(Contact::class);
     }
 
     /**
@@ -93,6 +84,7 @@ class UserProfile extends Model
 
     /**
      * Summary of getPrimaryPhoneAttribute
+     * @return string|null
      */
     public function getPrimaryPhoneAttribute(): ?string
     {
@@ -101,9 +93,19 @@ class UserProfile extends Model
 
     /**
      * Summary of getPrimaryTelegramAttribute
+     * @return string|null
      */
     public function getPrimaryTelegramAttribute(): ?string
     {
         return $this->contacts->where('type', ContactType::TELEGRAM)->first()?->value;
+    }
+
+    /**
+     * Summary of contacts
+     * @return MorphMany
+     */
+    public function contacts(): MorphMany
+    {
+        return $this->morphMany(Contact::class, 'contactable');
     }
 }

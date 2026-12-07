@@ -9,6 +9,7 @@ use App\Models\Traits\Loggable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -99,5 +100,16 @@ class User extends Authenticatable implements HasMedia
             ->logOnlyDirty()
             ->useLogName('users')
             ->setDescriptionForEvent(fn(string $eventName) => "Пользователь был {$this->getActionLabel($eventName)}");
+    }
+
+    /**
+     * Summary of clients
+     * @return BelongsToMany<Client>
+     */
+    public function clients(): BelongsToMany
+    {
+        return $this->belongsToMany(Client::class, 'client_user')
+            ->withPivot('role')
+            ->withTimestamps();
     }
 }
