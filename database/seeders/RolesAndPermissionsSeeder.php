@@ -15,8 +15,24 @@ class RolesAndPermissionsSeeder extends Seeder
      */
     public function run(): void
     {
-        // Сброс кэша ролей и разрешений
         resolve(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // 'view tags',
+        // 'create tags',
+        // 'edit tags',
+        // 'delete tags',
+
+        // 'view activity log',
+        // 'delete activity log',
+
+        // 'view clients',
+        // 'create clients',
+        // 'edit clients',
+        // 'delete clients',
+
+        // 'manage client detail types',
+
+        // 'manage contacts',
 
         // CRUD для Ролей и Разрешений (Новое!)
         $viewRoles = Permission::create(['name' => 'view roles']);
