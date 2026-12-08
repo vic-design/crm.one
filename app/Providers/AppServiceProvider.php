@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Client;
+use App\Models\ClientDetailType;
+use App\Policies\ClientDetailTypePolicy;
+use App\Policies\ClientPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -46,5 +51,14 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Configure model policies.
+     */
+    protected function configurePolicies(): void
+    {
+        Gate::policy(Client::class, ClientPolicy::class);
+        Gate::policy(ClientDetailType::class, ClientDetailTypePolicy::class);
     }
 }
