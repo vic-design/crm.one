@@ -35,6 +35,9 @@ class User extends Authenticatable implements HasMedia
         LogsActivity,
         Loggable;
 
+
+    protected $appends = ['avatar_url'];
+
     /**
      * Get the attributes that should be cast.
      *

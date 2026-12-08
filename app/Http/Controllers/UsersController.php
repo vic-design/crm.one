@@ -67,11 +67,7 @@ class UsersController extends Controller
             })
             ->orderBy($sort, $direction)
             ->paginate($perPage)
-            ->withQueryString()
-            ->through(function ($user) {
-                $user->avatar_url = $user->avatar_url;
-                return $user;
-            });
+            ->withQueryString();
 
         return Inertia::render('Users/Index', [
             'userList' => $users,
@@ -245,8 +241,6 @@ class UsersController extends Controller
             'media',
             'profile.contacts',
         ]);
-
-        $user->avatar_url = $user->avatar_url;
 
         return Inertia::render('Users/Show', [
             'user' => $user,

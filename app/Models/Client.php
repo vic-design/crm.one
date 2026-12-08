@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ClientType;
+use App\Models\Traits\HasTags;
 use App\Models\Traits\Loggable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Client extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes, LogsActivity, Loggable, InteractsWithMedia;
+    use HasFactory, SoftDeletes, LogsActivity, Loggable, InteractsWithMedia, HasTags;
 
     protected $fillable = ['name', 'type', 'parent_id', 'is_active'];
 
@@ -51,7 +52,6 @@ class Client extends Model implements HasMedia
     }
 
     /**
-     * Summary of parent
      * @return BelongsTo<Client, Client>
      */
     public function parent(): BelongsTo
@@ -60,7 +60,6 @@ class Client extends Model implements HasMedia
     }
 
     /**
-     * Summary of children
      * @return HasMany<Client>
      */
     public function children(): HasMany
@@ -69,7 +68,6 @@ class Client extends Model implements HasMedia
     }
 
     /**
-     * Summary of profile
      * @return HasOne<ClientProfile>
      */
     public function profile(): HasOne
@@ -78,7 +76,6 @@ class Client extends Model implements HasMedia
     }
 
     /**
-     * Summary of managers
      * @return BelongsToMany<User>
      */
     public function managers(): BelongsToMany
@@ -89,7 +86,6 @@ class Client extends Model implements HasMedia
     }
 
     /**
-     * Summary of details
      * @return HasManyThrough<ClientProfileDetail, ClientProfile>
      */
     public function details(): HasManyThrough
@@ -103,7 +99,6 @@ class Client extends Model implements HasMedia
     }
 
     /**
-     * Summary of registerMediaCollections
      * @return void
      */
     public function registerMediaCollections(): void
