@@ -153,7 +153,7 @@ const getPageNumber = (index: number) => {
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead class="w-[80px]">№</TableHead>
+                        <TableHead class="w-20">№</TableHead>
                         <TableHead
                             class="cursor-pointer select-none hover:bg-zinc-800/50 transition-colors"
                             @click="toggleSort('name')"
@@ -178,7 +178,7 @@ const getPageNumber = (index: number) => {
                         </TableHead>
                         <TableHead>Роли</TableHead>
                         <TableHead>Теги</TableHead>
-                        <TableHead class="text-right w-[120px]">Действия</TableHead>
+                        <TableHead class="text-right w-30">Действия</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>

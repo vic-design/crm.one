@@ -19,6 +19,10 @@ use Inertia\Response;
 
 class ClientsController extends Controller
 {
+    /**
+     * @param \Illuminate\Http\Request $request
+     * @return \Inertia\Response
+     */
     public function index(Request $request): Response
     {
         $search = $request->input('search');
@@ -77,6 +81,10 @@ class ClientsController extends Controller
         ]);
     }
 
+    /**
+     * @param \App\Http\Requests\Clients\ClientStoreRequest $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function store(ClientStoreRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -128,6 +136,11 @@ class ClientsController extends Controller
             ->with('success', 'Клиент создан успешно');
     }
 
+    /**
+     * @param \App\Http\Requests\Clients\ClientUpdateRequest $request
+     * @param \App\Models\Client $client
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function update(ClientUpdateRequest $request, Client $client): RedirectResponse
     {
         $validated = $request->validated();
@@ -207,6 +220,10 @@ class ClientsController extends Controller
             ->with('success', 'Клиент обновлен успешно');
     }
 
+    /**
+     * @param \App\Models\Client $client
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function destroy(Client $client): RedirectResponse
     {
         if (Auth::user()->can('delete clients')) {

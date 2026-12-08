@@ -143,7 +143,7 @@ const getContactLabel = (type: string) => {
                         class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 py-2 border-b border-zinc-800 last:border-0"
                     >
                         <!-- Метка с фиксированной шириной -->
-                        <span class="text-zinc-400 text-sm w-28 flex-shrink-0">
+                        <span class="text-zinc-400 text-sm w-28 shrink-0">
                             {{ getContactLabel(contact.type) }}:
                         </span>
 
