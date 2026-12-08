@@ -235,6 +235,10 @@ class ClientsController extends Controller
         abort(403);
     }
 
+    /**
+     * @param \App\Models\Client $client
+     * @return \Inertia\Response
+     */
     public function show(Client $client): Response
     {
         $client->load([
@@ -246,7 +250,13 @@ class ClientsController extends Controller
         ]);
 
         return Inertia::render('Clients/Show', [
-            'client' => $client,
-        ]);
+                    'client' => $client,
+                    'availableContactTypes' => ContactType::all(),
+                    'availableDetailTypes' => ClientDetailType::all(),
+                    'availableCompanies' => Client::where('type', ClientType::LEGAL)
+                ->where('id', '!=', $client->id)
+                ->select('id', 'name')
+                ->get(),
+            ]);
     }
 }

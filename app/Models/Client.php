@@ -28,6 +28,16 @@ class Client extends Model implements HasMedia
         'is_active' => 'boolean',
     ];
 
+    protected $appends = ['avatar_url'];
+
+    /**
+     * @return string|null
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->getFirstMediaUrl('avatars') ?: null;
+    }
+
     /**
      * Настройки логирования для Spatie
      */

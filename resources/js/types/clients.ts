@@ -24,24 +24,23 @@ export interface ClientDetailType {
     name: string;
     client_type: ClientDetailTypeScope;
     is_system: boolean;
-    created_at?: string;
-    updated_at?: string;
+    created_at: string;
+    updated_at: string;
 }
 
 /**
  * Значение одной характеристики клиента (EAV-запись)
  */
 export interface ClientProfileDetail {
-    id?: number;
-    client_profile_id?: number;
+    id: number;
+    client_profile_id: number;
     client_detail_type_id: number | null;
     custom_type_name: string | null;
     value: string;
     details: string | null;
-    /** Разворачиваемый тип характеристики из справочника (для UI) */
     type?: ClientDetailType | null;
-    created_at?: string;
-    updated_at?: string;
+    created_at: string;
+    updated_at: string;
 }
 
 /**
@@ -51,12 +50,11 @@ export interface ClientProfile {
     id: number;
     client_id: number;
     bio: string | null;
-    details: ClientProfileDetail[];  // ← имя поля оставляем (оно из БД), но смысл — "характеристики"
-    contacts: Contact[];
-    primary_phone?: string | null;
-    primary_telegram?: string | null;
-    created_at?: string;
-    updated_at?: string;
+    created_at: string;
+    updated_at: string;
+    /** Связи — зависят от ->load() */
+    details?: ClientProfileDetail[];
+    contacts?: Contact[];
 }
 
 /**
@@ -65,7 +63,7 @@ export interface ClientProfile {
 export interface ClientManager {
     id: number;
     name: string;
-    email?: string;
+    email: string;
     pivot: {
         client_id: number;
         user_id: number;
@@ -84,14 +82,15 @@ export interface Client {
     type: ClientType;
     parent_id: number | null;
     is_active: boolean;
-    avatar_url?: string | null;
+    avatar_url: string | null;
+    created_at: string;
+    updated_at: string;
+    deleted_at: string | null;
+    /** Связи — зависят от ->load() */
     profile?: ClientProfile | null;
     parent?: Pick<Client, 'id' | 'name' | 'type'> | null;
     children?: Client[];
     managers?: ClientManager[];
-    created_at?: string;
-    updated_at?: string;
-    deleted_at?: string | null;
 }
 
 /**
