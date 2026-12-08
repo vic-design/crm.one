@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { LayoutGrid, Tag, User, UserCog, FileText } from 'lucide-vue-next';
+import { LayoutGrid, Tag, User, UserCog, FileText, Building2, SlidersHorizontal } from 'lucide-vue-next';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -19,12 +19,19 @@ import users from '@/routes/management/users';
 import roles from '@/routes/management/roles';
 import tags from '@/routes/tags';
 import activityLog from '@/routes/management/activity-log';
+import clients from '@/routes/clients';
+import clientDetailTypes from '@/routes/client-detail-types';
 
 const mainNavItems: NavItem[] = [
     {
         title: 'Дашборд',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Клиенты',
+        href: clients.index(),
+        icon: Building2,
     },
     {
         title: 'Теги',
@@ -42,6 +49,10 @@ const mainNavItems: NavItem[] = [
             {
                 title: 'Роли',
                 href: roles.index(),
+            },
+            {
+                title: 'Типы характеристик',
+                href: clientDetailTypes.index(),
             },
             {
                 title: 'Журнал изменений',
