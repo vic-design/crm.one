@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import Button from '@/components/ui/button/Button.vue';
-import clientDetailTypes from '@/routes/client-detail-types';
+import clientDetailTypes from '@/routes/management/client-detail-types';
 
 const isOpen = ref(false);
 const typeId = ref<number | null>(null);

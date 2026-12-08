@@ -6,8 +6,8 @@ import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
-import clientDetailTypes from '@/routes/client-detail-types';
 import type { ClientDetailTypeScope } from '@/types';
+import clientDetailTypes from '@/routes/management/client-detail-types';
 
 const props = defineProps<{
     availableClientTypes: Record<string, string>;

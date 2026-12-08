@@ -30,13 +30,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
         Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
         Route::get('activity-log/export/{format}', [ActivityLogController::class, 'export'])->name('activity-log.export');
+        Route::resource('client-detail-types', ClientDetailTypesController::class)
+            ->middleware('can:manage client detail types');
     });
 
     Route::resource('tags', TagsController::class)->except(['create', 'edit']);
     Route::resource('clients', ClientsController::class);
-
-    Route::resource('client-detail-types', ClientDetailTypesController::class)
-        ->middleware('can:manage client detail types');
 
     Route::prefix('api')->group(function() {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');

@@ -20,7 +20,7 @@ import roles from '@/routes/management/roles';
 import tags from '@/routes/tags';
 import activityLog from '@/routes/management/activity-log';
 import clients from '@/routes/clients';
-import clientDetailTypes from '@/routes/client-detail-types';
+import clientDetailTypes from '@/routes/management/client-detail-types';
 
 const mainNavItems: NavItem[] = [
     {

@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, ClientDetailType, ClientDetailTypeScope } from '@/types';
-import clientDetailTypes from '@/routes/client-detail-types';
+import clientDetailTypes from '@/routes/management/client-detail-types/index.js';
 import Input from '@/components/ui/input/Input.vue';
 import {
     Table,
