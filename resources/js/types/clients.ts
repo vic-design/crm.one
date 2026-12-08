@@ -1,0 +1,120 @@
+import type { Contact } from './contacts';
+
+/**
+ * Тип клиента (соответствует App\Enums\ClientType)
+ */
+export type ClientType = 'individual' | 'legal' | 'employee';
+
+/**
+ * Роль менеджера в pivot (соответствует App\Enums\ClientUserRole)
+ */
+export type ClientUserRole = 'owner' | 'observer';
+
+/**
+ * Область применимости типа характеристики (соответствует App\Enums\ClientDetailTypeScope)
+ */
+export type ClientDetailTypeScope = 'individual' | 'legal' | 'employee' | 'both';
+
+/**
+ * Справочник типов характеристик клиента
+ * (например: "ИНН", "Должность", "Серия паспорта")
+ */
+export interface ClientDetailType {
+    id: number;
+    name: string;
+    client_type: ClientDetailTypeScope;
+    is_system: boolean;
+    created_at?: string;
+    updated_at?: string;
+}
+
+/**
+ * Значение одной характеристики клиента (EAV-запись)
+ */
+export interface ClientProfileDetail {
+    id?: number;
+    client_profile_id?: number;
+    client_detail_type_id: number | null;
+    custom_type_name: string | null;
+    value: string;
+    details: string | null;
+    /** Разворачиваемый тип характеристики из справочника (для UI) */
+    type?: ClientDetailType | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+/**
+ * Профиль клиента
+ */
+export interface ClientProfile {
+    id: number;
+    client_id: number;
+    bio: string | null;
+    details: ClientProfileDetail[];  // ← имя поля оставляем (оно из БД), но смысл — "характеристики"
+    contacts: Contact[];
+    primary_phone?: string | null;
+    primary_telegram?: string | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+/**
+ * Менеджер клиента (с pivot role)
+ */
+export interface ClientManager {
+    id: number;
+    name: string;
+    email?: string;
+    pivot: {
+        client_id: number;
+        user_id: number;
+        role: ClientUserRole | null;
+        created_at: string;
+        updated_at: string;
+    };
+}
+
+/**
+ * Клиент (основная сущность)
+ */
+export interface Client {
+    id: number;
+    name: string;
+    type: ClientType;
+    parent_id: number | null;
+    is_active: boolean;
+    avatar_url?: string | null;
+    profile?: ClientProfile | null;
+    parent?: Pick<Client, 'id' | 'name' | 'type'> | null;
+    children?: Client[];
+    managers?: ClientManager[];
+    created_at?: string;
+    updated_at?: string;
+    deleted_at?: string | null;
+}
+
+/**
+ * Фильтры для списка клиентов
+ */
+export interface ClientFilters {
+    search?: string;
+    type?: ClientType;
+    manager_id?: number;
+    sort?: string;
+    direction?: 'asc' | 'desc';
+    per_page?: number;
+}
+
+/**
+ * Ответ пагинации списка клиентов
+ */
+export interface ClientListResponse {
+    data: Client[];
+    links: { url: string | null; label: string; active: boolean }[];
+    total: number;
+    per_page: number;
+    current_page: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}

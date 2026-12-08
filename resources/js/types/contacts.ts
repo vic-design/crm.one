@@ -1,7 +1,11 @@
-// Единый источник истины для типов контактов
-
+/**
+ * Тип контакта
+ */
 export type ContactType = 'phone' | 'telegram' | 'whatsapp' | 'skype' | 'other';
 
+/**
+ * Метаданные типа контакта
+ */
 export interface ContactTypeInfo {
     value: ContactType;
     label: string;
@@ -9,54 +13,35 @@ export interface ContactTypeInfo {
     needsDescription: boolean;
 }
 
-export const CONTACT_TYPES: ContactTypeInfo[] = [
-    {
-        value: 'phone',
-        label: 'Телефон',
-        placeholder: '+7 (999) 000-00-00',
-        needsDescription: false
-    },
-    {
-        value: 'telegram',
-        label: 'Telegram',
-        placeholder: '@username',
-        needsDescription: false
-    },
-    {
-        value: 'whatsapp',
-        label: 'WhatsApp',
-        placeholder: '+7 (999) 000-00-00',
-        needsDescription: false
-    },
-    {
-        value: 'skype',
-        label: 'Skype',
-        placeholder: 'username',
-        needsDescription: false
-    },
-    {
-        value: 'other',
-        label: 'Другое',
-        placeholder: 'Значение',
-        needsDescription: true
-    },
-];
-
+/**
+ * Контакт
+ */
 export interface Contact {
     id?: number;
+    contactable_id?: number;
+    contactable_type?: string;
     type: ContactType;
-    description: string;
     value: string;
+    description: string | null;
+    created_at?: string;
+    updated_at?: string;
+    deleted_at?: string | null;
 }
 
-export function getContactTypeInfo(type: ContactType): ContactTypeInfo {
-    return CONTACT_TYPES.find(t => t.value === type) || CONTACT_TYPES[0];
+/**
+ * Данные для создания нового контакта в форме
+ */
+export interface ContactFormData {
+    type: ContactType;
+    value: string;
+    description: string;
 }
 
-export function createEmptyContact(): Contact {
-    return {
-        type: 'phone',
-        description: '',
-        value: '',
-    };
-}
+/**
+ * Фабрика пустого контакта для форм
+ */
+export const createEmptyContact = (): ContactFormData => ({
+    type: 'phone',
+    value: '',
+    description: '',
+});

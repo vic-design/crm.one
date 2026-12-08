@@ -6,3 +6,4 @@ export * from './users';
 export * from './tags';
 export * from './contacts';
 export * from './activity-log';
+export * from './clients';

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ClientType;
+use App\Enums\ContactType;
 use App\Http\Requests\Clients\ClientStoreRequest;
 use App\Http\Requests\Clients\ClientUpdateRequest;
 use App\Models\Client;
@@ -10,9 +11,9 @@ use App\Models\ClientDetailType;
 use App\Models\ClientProfile;
 use App\Models\ClientProfileDetail;
 use App\Models\User;
-use Auth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,6 +60,11 @@ class ClientsController extends Controller
             'clientList' => $clients,
             'availableTypes' => ClientType::options(),
             'availableManagers' => User::select('id', 'name')->get(),
+            'availableDetailTypes' => ClientDetailType::all(),
+            'availableContactTypes' => ContactType::all(),
+            'availableCompanies' => Client::where('type', ClientType::LEGAL)
+                ->select('id', 'name')
+                ->get(),
             'filters' => [
                 'search' => $search,
                 'type' => $type,
@@ -75,7 +81,6 @@ class ClientsController extends Controller
     {
         $validated = $request->validated();
 
-        // Создаем клиента
         $client = Client::create([
             'name' => $validated['name'],
             'type' => $validated['type'],
@@ -83,23 +88,18 @@ class ClientsController extends Controller
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
-        // Создаем профиль
         $profile = ClientProfile::create([
             'client_id' => $client->id,
             'bio' => $validated['bio'] ?? null,
         ]);
 
-        // Обрабатываем детали
         if (!empty($validated['details'])) {
             foreach ($validated['details'] as $detailData) {
-                // Если type_id не указан, но есть custom_type_name - создаем новый тип
                 if (empty($detailData['client_detail_type_id']) && !empty($detailData['custom_type_name'])) {
                     $type = ClientDetailType::firstOrCreate(
                         ['name' => $detailData['custom_type_name']],
                         [
-                            'client_type' => $client->type === ClientType::EMPLOYEE
-                                ? \App\Enums\ClientDetailTypeScope::EMPLOYEE
-                                : $client->type->value,
+                            'client_type' => $client->type->value,
                             'is_system' => false,
                         ]
                     );
@@ -116,12 +116,10 @@ class ClientsController extends Controller
             }
         }
 
-        // Обрабатываем контакты
         if (!empty($validated['contacts'])) {
             $profile->syncContacts($validated['contacts']);
         }
 
-        // Обрабатываем аватар
         if ($request->hasFile('avatar')) {
             $client->addMediaFromRequest('avatar')->toMediaCollection('avatars');
         }
@@ -134,7 +132,6 @@ class ClientsController extends Controller
     {
         $validated = $request->validated();
 
-        // Обновляем клиента
         $client->update([
             'name' => $validated['name'],
             'type' => $validated['type'],
@@ -142,7 +139,6 @@ class ClientsController extends Controller
             'is_active' => $validated['is_active'] ?? true,
         ]);
 
-        // Обновляем профиль
         if ($client->profile) {
             $client->profile->update([
                 'bio' => $validated['bio'] ?? null,
@@ -154,23 +150,18 @@ class ClientsController extends Controller
             ]);
         }
 
-        // Обновляем детали
         if (!empty($validated['details'])) {
-            // Удаляем старые детали, которых нет в новых
             $existingDetailIds = collect($validated['details'])->pluck('id')->filter();
             $client->profile->details()
                 ->whereNotIn('id', $existingDetailIds)
                 ->delete();
 
             foreach ($validated['details'] as $detailData) {
-                // Если type_id не указан, но есть custom_type_name - создаем новый тип
                 if (empty($detailData['client_detail_type_id']) && !empty($detailData['custom_type_name'])) {
                     $type = ClientDetailType::firstOrCreate(
                         ['name' => $detailData['custom_type_name']],
                         [
-                            'client_type' => $client->type === ClientType::EMPLOYEE
-                                ? \App\Enums\ClientDetailTypeScope::EMPLOYEE
-                                : $client->type->value,
+                            'client_type' => $client->type->value,
                             'is_system' => false,
                         ]
                     );
@@ -178,7 +169,6 @@ class ClientsController extends Controller
                 }
 
                 if (!empty($detailData['id'])) {
-                    // Обновляем существующую
                     $detail = ClientProfileDetail::find($detailData['id']);
                     if ($detail) {
                         $detail->update([
@@ -189,7 +179,6 @@ class ClientsController extends Controller
                         ]);
                     }
                 } else {
-                    // Создаем новую
                     ClientProfileDetail::create([
                         'client_profile_id' => $client->profile->id,
                         'client_detail_type_id' => $detailData['client_detail_type_id'] ?? null,
@@ -200,18 +189,15 @@ class ClientsController extends Controller
                 }
             }
         } else {
-            // Если details пустой - удаляем все
             $client->profile->details()->delete();
         }
 
-        // Обновляем контакты
         if (!empty($validated['contacts'])) {
             $client->profile->syncContacts($validated['contacts']);
         } else {
             $client->profile->contacts()->delete();
         }
 
-        // Обновляем аватар
         if ($request->hasFile('avatar')) {
             $client->clearMediaCollection('avatars');
             $client->addMediaFromRequest('avatar')->toMediaCollection('avatars');

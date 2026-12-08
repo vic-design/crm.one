@@ -8,12 +8,13 @@ import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
 import TagSelector from '@/components/TagSelector.vue';
 import users from '@/routes/management/users';
-import { CONTACT_TYPES, createEmptyContact } from '@/types/contacts';
-import type { Contact } from '@/types';
+import { createEmptyContact } from '@/types/contacts';
+import type { ContactTypeInfo } from '@/types';
 import { Plus, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps<{
     availableRoles: { id: number; name: string }[];
+    availableContactTypes: ContactTypeInfo[];
 }>();
 
 const isOpen = ref(false);
@@ -25,7 +26,7 @@ const form = useForm({
     roles: [] as string[],
     tags: [] as number[],
     bio: '',
-    contacts: [] as Contact[],
+    contacts: [] as { type: string; value: string; description: string }[],
 });
 
 const avatarPreview = computed(() => {
@@ -34,8 +35,8 @@ const avatarPreview = computed(() => {
 
 const openDialog = () => {
     form.reset();
-    form.contacts = [createEmptyContact()];
     form.clearErrors();
+    form.contacts = [createEmptyContact()];
     isOpen.value = true;
 };
 
@@ -54,8 +55,18 @@ const removeContact = (index: number) => {
     form.contacts.splice(index, 1);
 };
 
+const getContactTypeInfo = (value: string): ContactTypeInfo | undefined => {
+    return props.availableContactTypes.find((t) => t.value === value);
+};
+
 const submit = () => {
-    form.post(users.store.url(), {
+    form.transform((data) => ({
+        ...data,
+        contacts: data.contacts.map((c) => ({
+            ...c,
+            description: c.description || null,
+        })),
+    })).post(users.store().url, {
         forceFormData: true,
         onSuccess: () => {
             isOpen.value = false;
@@ -69,9 +80,9 @@ defineExpose({ openDialog });
 
 <template>
     <Dialog v-model:open="isOpen">
-        <DialogContent class="sm:max-w-[600px] bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
+        <DialogContent class="sm:max-w-150 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-                <DialogTitle>Создание пользователя</DialogTitle>
+                <DialogTitle>Создать пользователя</DialogTitle>
             </DialogHeader>
             <form @submit.prevent="submit" class="space-y-4 py-4">
                 <!-- Основное -->
@@ -82,7 +93,7 @@ defineExpose({ openDialog });
                         <div class="flex items-center gap-4">
                             <img v-if="avatarPreview" :src="avatarPreview" class="w-16 h-16 rounded-full object-cover border border-zinc-700" />
                             <div v-else class="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-500 border border-zinc-700">
-                                <span class="text-xs">Нет фото</span>
+                                <span class="text-xs">Нет</span>
                             </div>
                             <input type="file" @change="handleFileChange" accept="image/*" class="block w-full text-sm text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-zinc-800 file:text-zinc-200 hover:file:bg-zinc-700" />
                         </div>
@@ -91,7 +102,7 @@ defineExpose({ openDialog });
 
                     <div class="space-y-2">
                         <Label for="name">Имя</Label>
-                        <Input id="name" v-model="form.name" type="text" placeholder="Полное имя" />
+                        <Input id="name" v-model="form.name" type="text" placeholder="Иван Иванов" />
                         <InputError :message="form.errors.name" />
                     </div>
 
@@ -118,13 +129,13 @@ defineExpose({ openDialog });
                                     v-model="contact.type"
                                     class="w-1/3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
                                 >
-                                    <option v-for="type in CONTACT_TYPES" :key="type.value" :value="type.value">
+                                    <option v-for="type in availableContactTypes" :key="type.value" :value="type.value">
                                         {{ type.label }}
                                     </option>
                                 </select>
                                 <Input
                                     v-model="contact.value"
-                                    :placeholder="CONTACT_TYPES.find(t => t.value === contact.type)?.placeholder || 'Значение'"
+                                    :placeholder="getContactTypeInfo(contact.type)?.placeholder || 'Значение'"
                                     class="flex-1"
                                 />
                                 <Button
@@ -140,10 +151,10 @@ defineExpose({ openDialog });
                             <div class="ml-[33.33%]">
                                 <Input
                                     v-model="contact.description"
-                                    :placeholder="CONTACT_TYPES.find(t => t.value === contact.type)?.needsDescription ? 'Обязательно: например, LinkedIn, рабочий факс...' : 'Описание (необязательно)'"
+                                    :placeholder="getContactTypeInfo(contact.type)?.needsDescription ? 'Обязательно: LinkedIn, рабочий и т.д.' : 'Комментарий (необязательно)'"
                                     class="text-xs"
                                     :class="{
-                                        'border-yellow-600 focus:ring-yellow-600': CONTACT_TYPES.find(t => t.value === contact.type)?.needsDescription && !contact.description
+                                        'border-yellow-600 focus:ring-yellow-600': getContactTypeInfo(contact.type)?.needsDescription && !contact.description
                                     }"
                                 />
                                 <InputError :message="form.errors[`contacts.${index}.description`]" />
@@ -152,13 +163,13 @@ defineExpose({ openDialog });
                     </div>
                 </div>
 
-                <!-- Роли и теги -->
+                <!-- Роли и Теги -->
                 <div class="space-y-4 pt-4 border-t border-zinc-800">
                     <div class="space-y-2" v-if="availableRoles.length > 0">
                         <Label>Роли</Label>
                         <div class="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto p-2 border border-zinc-800 rounded-md bg-zinc-900/50">
                             <label v-for="role in availableRoles" :key="role.id" class="flex items-center space-x-2 text-sm cursor-pointer text-zinc-300 hover:text-zinc-100">
-                                <input type="checkbox" :value="role.name" v-model="form.roles" class="rounded bg-zinc-900 border-zinc-800 text-blue-600 focus:ring-blue-600" />
+                                <input type="checkbox" :value="role.name" v-model="form.roles" class="rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-blue-600" />
                                 <span class="capitalize">{{ role.name }}</span>
                             </label>
                         </div>
@@ -174,18 +185,18 @@ defineExpose({ openDialog });
 
                 <!-- Био -->
                 <div class="space-y-2 pt-4 border-t border-zinc-800">
-                    <Label for="bio">Комментарии / О себе</Label>
+                    <Label for="bio">Био / Примечание</Label>
                     <textarea
                         id="bio"
                         v-model="form.bio"
                         rows="3"
                         class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                        placeholder="Дополнительная информация..."
+                        placeholder="Введите дополнительную информацию..."
                     ></textarea>
                     <InputError :message="form.errors.bio" />
                 </div>
 
-                <p class="text-xs text-zinc-500 mt-2">Пароль будет сгенерирован автоматически.</p>
+                <p class="text-xs text-zinc-500 mt-2">Все поля, отмеченные звёздочкой, обязательны для заполнения.</p>
 
                 <DialogFooter class="pt-4 border-t border-zinc-800 justify-between sm:justify-between">
                     <Button type="button" variant="outline" @click="isOpen = false">Отмена</Button>

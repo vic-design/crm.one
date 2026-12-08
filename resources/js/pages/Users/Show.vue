@@ -2,22 +2,22 @@
 import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { User } from '@/types';
+import type { User, ContactTypeInfo } from '@/types';
 import users from '@/routes/management/users';
 import Button from '@/components/ui/button/Button.vue';
 import FloatingBackButton from '@/components/FloatingBackButton.vue';
 import UserEditDialog from './Partials/UserEditDialog.vue';
 import { Pencil, ArrowLeft, Mail, Calendar, Shield, Tag, Briefcase } from 'lucide-vue-next';
-import { CONTACT_TYPES } from '@/types/contacts';
 import { formatDate } from '@/lib/utils.js';
 
 const props = defineProps<{
     user: User;
+    availableContactTypes: ContactTypeInfo[];
 }>();
 
 const breadcrumbs = [
-    { title: 'Пользователи', href: users.index.url() },
-    { title: props.user.name, href: users.show.url({ user: props.user.id }) }
+    { title: 'Пользователи', href: users.index().url },
+    { title: props.user.name, href: users.show({ user: props.user.id }).url }
 ];
 
 const editDialogRef = ref<InstanceType<typeof UserEditDialog> | null>(null);
@@ -26,7 +26,7 @@ const goBack = () => {
     if (window.history.length > 1) {
         window.history.back();
     } else {
-        router.visit(users.index.url());
+        router.visit(users.index().url);
     }
 };
 
@@ -35,7 +35,7 @@ const openEdit = () => {
 };
 
 const getContactLabel = (type: string) => {
-    const found = CONTACT_TYPES.find(t => t.value === type);
+    const found = props.availableContactTypes.find(t => t.value === type);
     return found ? found.label : type;
 };
 </script>
@@ -198,9 +198,15 @@ const getContactLabel = (type: string) => {
         </div>
 
         <!-- Диалог редактирования -->
-        <UserEditDialog ref="editDialogRef" :user="user" />
+        <UserEditDialog
+            ref="editDialogRef"
+            :user="user"
+            :available-roles="user.roles || []"
+            :available-tags="user.tags || []"
+            :available-contact-types="availableContactTypes"
+        />
 
         <!-- Плавающая кнопка назад -->
-        <FloatingBackButton :fallback-url="users.index.url()" />
+        <FloatingBackButton :fallback-url="users.index().url" />
     </AppLayout>
 </template>

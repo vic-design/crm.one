@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ContactType;
 use App\Http\Requests\Users\UsersCreateRequest;
 use App\Http\Requests\Users\UsersUpdateRequest;
 use App\Models\Role;
@@ -76,6 +77,7 @@ class UsersController extends Controller
             'userList' => $users,
             'availableRoles' => Role::select('id', 'name')->get(),
             'availableTags' => Tag::select('id', 'name', 'color')->get(),
+            'availableContactTypes' => ContactType::all(),
             'filters' => [
                 'search' => $search,
                 'roles' => $roles,
@@ -123,15 +125,15 @@ class UsersController extends Controller
             $user->profile->syncContacts($validated['contacts']);
         }
 
-        if($request->hasFile('avatar')) {
+        if ($request->hasFile('avatar')) {
             $user->addMediaFromRequest('avatar')->toMediaCollection('avatars');
         }
 
-        if($request->has('roles')) {
+        if ($request->has('roles')) {
             $user->syncRoles($validated['roles']);
         }
 
-        if($request->has('tags')) {
+        if ($request->has('tags')) {
             $user->syncTags($validated['tags']);
         }
 
@@ -248,6 +250,7 @@ class UsersController extends Controller
 
         return Inertia::render('Users/Show', [
             'user' => $user,
+            'availableContactTypes' => ContactType::all(),
         ]);
     }
 }

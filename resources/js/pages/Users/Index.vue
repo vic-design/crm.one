@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { BreadcrumbItem, User, UserListResponse, UserFilters, Tag } from '@/types';
+import type { BreadcrumbItem, User, UserListResponse, UserFilters, Tag, ContactTypeInfo } from '@/types';
 import users from '@/routes/management/users';
 import Input from '@/components/ui/input/Input.vue';
 import {
@@ -34,6 +34,7 @@ const props = defineProps<{
     userList: UserListResponse;
     availableRoles: { id: number; name: string }[];
     availableTags: Tag[];
+    availableContactTypes: ContactTypeInfo[];
     filters?: UserFilters;
     perPageOptions?: number[];
 }>();
@@ -55,7 +56,7 @@ const {
 const selectedRoles = ref<string[]>(props.filters?.roles ?? []);
 const selectedTags = ref<number[]>(props.filters?.tags ?? []);
 const currentPerPage = ref(props.userList.per_page || 20);
-const currentUser = ref<User | null>(null); // ← Добавлено для UserEditDialog
+const currentUser = ref<User | null>(null);
 
 // Синхронизация фильтров с локальным состоянием
 watch(selectedRoles, (newVal) => {
@@ -78,7 +79,7 @@ watch(() => props.filters?.per_page, (newVal) => {
 });
 
 const hasActiveFilters = computed(() => {
-    return !!(filters.value.search || selectedRoles.value.length > 0 || selectedTags.value.length > 0);
+    return filters.value.search || selectedRoles.value.length > 0 || selectedTags.value.length > 0;
 });
 
 const resetAllFilters = () => {
@@ -187,7 +188,7 @@ const getPageNumber = (index: number) => {
                         </TableCell>
                         <TableCell class="font-medium text-white">
                             <Link
-                                :href="users.show.url({ user: user.id })"
+                                :href="users.show({ user: user.id }).url"
                                 class="hover:text-blue-400 transition-colors"
                             >
                                 {{ user.name }}
@@ -273,12 +274,18 @@ const getPageNumber = (index: number) => {
             />
 
             <!-- Диалоги -->
-            <UserCreateDialog ref="createDialogRef" :available-roles="availableRoles" :available-tags="availableTags" />
+            <UserCreateDialog
+                ref="createDialogRef"
+                :available-roles="availableRoles"
+                :available-tags="availableTags"
+                :available-contact-types="availableContactTypes"
+            />
             <UserEditDialog
                 ref="editDialogRef"
                 :user="currentUser"
                 :available-roles="availableRoles"
                 :available-tags="availableTags"
+                :available-contact-types="availableContactTypes"
             />
             <UserDeleteDialog ref="deleteDialogRef" />
         </div>
