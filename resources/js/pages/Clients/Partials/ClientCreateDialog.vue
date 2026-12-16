@@ -103,6 +103,7 @@ const submit = () => {
         })),
         details: data.details.map((d) => ({
             ...d,
+            client_detail_type_id: d.client_detail_type_id === 'custom' ? null : d.client_detail_type_id,
             custom_type_name: d.custom_type_name || null,
             details: d.details || null,
         })),
