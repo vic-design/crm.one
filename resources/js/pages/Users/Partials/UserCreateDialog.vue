@@ -62,10 +62,12 @@ const getContactTypeInfo = (value: string): ContactTypeInfo | undefined => {
 const submit = () => {
     form.transform((data) => ({
         ...data,
-        contacts: data.contacts.map((c) => ({
-            ...c,
-            description: c.description || null,
-        })),
+        contacts: data.contacts
+            .filter((c) => c.value.trim() !== '')
+            .map((c) => ({
+                ...c,
+                description: c.description || null,
+            })),
     })).post(users.store().url, {
         forceFormData: true,
         onSuccess: () => {

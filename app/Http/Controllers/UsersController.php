@@ -133,7 +133,7 @@ class UsersController extends Controller
             $user->syncTags($validated['tags']);
         }
 
-        return redirect()->route('users.index')
+        return redirect()->route('management.users.show', $user->id)
             ->with('success', 'Пользователь создан! Пароль: ' . $randomPassword);
     }
 
@@ -224,7 +224,7 @@ class UsersController extends Controller
 
         $user->delete();
 
-        return redirect()->route('users.index')
+        return redirect()->route('management.users.index')
             ->with('success', 'Пользователь удален!');
     }
 

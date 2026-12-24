@@ -16,6 +16,10 @@ class ClientPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
+        if ($ability === 'delete') {
+            return null;
+        }
+
         if ($user->hasRole('admin')) {
             return true;
         }
@@ -87,7 +91,7 @@ class ClientPolicy
             ->wherePivot('role', ClientUserRole::OWNER->value)
             ->exists();
 
-        return $user->can('delete clients') && $isOwner;
+        return ($isOwner || $user->hasRole('admin')) && $user->can('delete clients');
     }
 
     /**

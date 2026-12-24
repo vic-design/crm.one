@@ -83,11 +83,13 @@ const submit = () => {
 
     form.transform((data) => ({
         ...data,
-        contacts: data.contacts.map((c) => ({
-            ...c,
-            description: c.description || null,
-        })),
-    })).post(users.update({ user: currentUser.value.id }).url, {
+        contacts: data.contacts
+            .filter((c) => c.value.trim() !== '')
+            .map((c) => ({
+                ...c,
+                description: c.description || null,
+            })),
+    })).put(users.update({ user: currentUser.value.id }).url, {
         forceFormData: true,
         onSuccess: () => {
             isOpen.value = false;

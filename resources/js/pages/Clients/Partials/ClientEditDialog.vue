@@ -129,17 +129,19 @@ const submit = () => {
 
     form.transform((data) => ({
         ...data,
-        contacts: data.contacts.map((c) => ({
-            ...c,
-            description: c.description || null,
-        })),
+        contacts: data.contacts
+            .filter((c) => c.value.trim() !== '')
+            .map((c) => ({
+                ...c,
+                description: c.description || null,
+            })),
         details: data.details.map((d) => ({
             ...d,
             client_detail_type_id: d.client_detail_type_id === 'custom' ? null : d.client_detail_type_id,
             custom_type_name: d.custom_type_name || null,
             details: d.details || null,
         })),
-    })).post(clients.update({ client: currentClient.value.id }).url, {
+    })).put(clients.update({ client: currentClient.value.id }).url, {
         forceFormData: true,
         onSuccess: () => {
             isOpen.value = false;
