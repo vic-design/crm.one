@@ -74,6 +74,6 @@
 
 ## 📫 Контакты
 Открыт к предложениям о сотрудничестве (Full-time, Part-time, Contract).
-📧 Email: [vic.krokhin@gmauk.com]
-💼 Telegramm: [@vicKrokhin]
-🌐 Портфолио: [\[(https://rostov.hh.ru/resume/66333706ff0121fc240039ed1f334b31383258)\]]
+- 📧 Email: [vic.krokhin@gmauk.com]
+- 💼 Telegramm: [@vicKrokhin]
+- 🌐 Портфолио: [\[(https://rostov.hh.ru/resume/66333706ff0121fc240039ed1f334b31383258)\]]
