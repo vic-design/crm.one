@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from 'axios';
 import { ref, computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -7,7 +8,7 @@ import Input from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
 import clients from '@/routes/clients';
-import { Plus, Trash2 } from 'lucide-vue-next';
+import { Plus, Trash2, Lock } from 'lucide-vue-next';
 import type {
     Client,
     ClientType,
@@ -52,35 +53,46 @@ const avatarPreview = computed(() => {
     return form.avatar ? URL.createObjectURL(form.avatar) : null;
 });
 
-const openDialog = (client: Client) => {
+const openDialog = async (client: Client) => {
     currentClient.value = client;
 
     form.name = client.name;
     form.type = client.type;
     form.parent_id = client.parent_id;
     form.is_active = client.is_active;
-    form.bio = client.profile?.bio || '';
     form.avatar = null;
 
-    // Маппим характеристики
-    form.details = client.profile?.details?.length
-        ? client.profile.details.map(d => ({
-            id: d.id,
-            client_detail_type_id: d.client_detail_type_id,
-            custom_type_name: d.custom_type_name || '',
-            value: d.value,
-            details: d.details || '',
-          }))
-        : [];
+    deletingContactIndex.value = null;
+    deletingDetailIndex.value = null;
 
-    // Маппим контакты: null превращаем в пустую строку
-    form.contacts = client.profile?.contacts?.length
-        ? client.profile.contacts.map(c => ({
-            type: c.type,
-            value: c.value,
-            description: c.description || '',
-          }))
-        : [{ type: 'phone', value: '', description: '' }];
+    try {
+        const { data } = await axios.get(`/api/clients/${client.id}/edit-data`);
+        const profile = data.profile;
+
+        form.bio = profile?.bio || '';
+
+        form.details = profile?.details?.length
+            ? profile.details.map((d: any) => ({
+                id: d.id,
+                client_detail_type_id: d.client_detail_type_id,
+                custom_type_name: d.custom_type_name || '',
+                value: d.value,
+                details: d.details || '',
+              }))
+            : [];
+
+        form.contacts = profile?.contacts?.length
+            ? profile.contacts.map((c: any) => ({
+                type: c.type,
+                value: c.value,
+                description: c.description || '',
+              }))
+            : [createEmptyContact()];
+    } catch (e) {
+        form.bio = '';
+        form.details = [];
+        form.contacts = [createEmptyContact()];
+    }
 
     form.clearErrors();
     isOpen.value = true;
@@ -148,6 +160,15 @@ const submit = () => {
             form.reset();
         },
     });
+};
+
+const deletingContactIndex = ref<number | null>(null);
+const deletingDetailIndex = ref<number | null>(null);
+
+const getDetailTypeName = (typeId: number | string | null): string | null => {
+    if (!typeId) return null;
+    const type = props.availableDetailTypes.find(t => t.id === Number(typeId));
+    return type?.name || null;
 };
 
 defineExpose({ openDialog });
@@ -253,14 +274,34 @@ defineExpose({ openDialog });
                                     class="flex-1"
                                 />
                                 <Button
+                                    v-if="deletingContactIndex !== index"
                                     type="button"
                                     variant="ghost"
                                     size="icon"
                                     class="text-zinc-500 hover:text-red-500"
-                                    @click="removeContact(index)"
+                                    @click="deletingContactIndex = index"
                                 >
                                     <Trash2 class="h-4 w-4" />
                                 </Button>
+                                <div v-else class="flex items-center gap-2 ml-auto">
+                                    <span class="text-xs text-zinc-400">Удалить?</span>
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="sm"
+                                        @click="removeContact(index); deletingContactIndex = null"
+                                    >
+                                        Да
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        @click="deletingContactIndex = null"
+                                    >
+                                        Нет
+                                    </Button>
+                                </div>
                             </div>
                             <div class="ml-[33.33%]">
                                 <Input
@@ -297,7 +338,13 @@ defineExpose({ openDialog });
                             class="space-y-2 p-3 bg-zinc-800/50 rounded-lg border border-zinc-700/50"
                         >
                             <div class="flex gap-2 items-start">
+                                <div v-if="detail.id" class="w-1/3 flex items-center gap-2 px-3 py-2 text-sm text-zinc-100">
+                                    <Lock class="h-3.5 w-3.5 text-zinc-100" />
+                                    <span>{{ getDetailTypeName(detail.client_detail_type_id) || detail.custom_type_name || 'Неизвестный тип' }}</span>
+                                </div>
+
                                 <select
+                                    v-else
                                     v-model="detail.client_detail_type_id"
                                     class="w-1/3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
                                 >
@@ -319,14 +366,34 @@ defineExpose({ openDialog });
                                 />
 
                                 <Button
+                                    v-if="deletingDetailIndex !== index"
                                     type="button"
                                     variant="ghost"
                                     size="icon"
                                     class="text-zinc-500 hover:text-red-500"
-                                    @click="removeDetail(index)"
+                                    @click="deletingDetailIndex = index"
                                 >
                                     <Trash2 class="h-4 w-4" />
                                 </Button>
+                                <div v-else class="flex items-center gap-2 ml-auto">
+                                    <span class="text-xs text-zinc-400">Удалить?</span>
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        size="sm"
+                                        @click="removeDetail(index); deletingDetailIndex = null"
+                                    >
+                                        Да
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        @click="deletingDetailIndex = null"
+                                    >
+                                        Нет
+                                    </Button>
+                                </div>
                             </div>
 
                             <!-- Поле для кастомного названия -->

@@ -11,6 +11,7 @@ use App\Models\ClientDetailType;
 use App\Models\ClientProfile;
 use App\Models\ClientProfileDetail;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,7 +45,7 @@ class ClientsController extends Controller
         $direction = in_array(strtolower($direction), ['asc', 'desc']) ? strtolower($direction) : 'asc';
 
         $clients = Client::query()
-            ->with(['profile', 'parent', 'managers'])
+            ->with(['parent', 'managers'])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%");
             })
@@ -258,5 +259,23 @@ class ClientsController extends Controller
                 ->select('id', 'name')
                 ->get(),
             ]);
+    }
+
+    /**
+     * Returns full clients data
+     *
+     * @param \App\Models\Client $client
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function editData(Client $client): JsonResponse
+    {
+        $client->load([
+            'profile.details.type',
+            'profile.contacts',
+        ]);
+
+        return response()->json([
+            'profile' => $client->profile,
+        ]);
     }
 }

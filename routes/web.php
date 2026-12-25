@@ -40,6 +40,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('api')->group(function() {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');
         Route::get('/roles', [RolesController::class, 'all'])->name('roles.all');
+        Route::get('clients/{client}/edit-data', [ClientsController::class, 'editData'])
+            ->name('clients.edit-data')
+            ->middleware('auth');
     });
 
 });

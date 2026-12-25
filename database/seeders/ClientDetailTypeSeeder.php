@@ -29,9 +29,11 @@ class ClientDetailTypeSeeder extends Seeder
 
             // Для сотрудников
             ['name' => 'Должность', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+            ['name' => 'Табельный номер', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+            ['name' => 'Дата приёма', 'scope' => ClientDetailTypeScope::EMPLOYEE],
+            ['name' => 'Отдел', 'scope' => ClientDetailTypeScope::EMPLOYEE],
             ['name' => 'Внутренний телефон', 'scope' => ClientDetailTypeScope::EMPLOYEE],
             ['name' => 'Рабочий email', 'scope' => ClientDetailTypeScope::EMPLOYEE],
-            ['name' => 'Отдел', 'scope' => ClientDetailTypeScope::EMPLOYEE],
 
             // Универсальные (и для физлиц, и для сотрудников)
             ['name' => 'Телефон', 'scope' => ClientDetailTypeScope::BOTH],
