@@ -4,6 +4,7 @@ namespace App\Http\Requests\Clients;
 
 use App\Enums\ClientType;
 use App\Models\Client;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -11,7 +12,9 @@ class ClientStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('create clients');
+        $user = $this->user();
+
+        return $user->hasRole('admin') || $user->can('create clients');
     }
 
     public function rules(): array
@@ -19,9 +22,13 @@ class ClientStoreRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:' . implode(',', ClientType::values())],
-            'parent_id' => ['nullable', 'exists:clients,id'],
-            'owner_id' => ['nullable', 'exists:users,id'],
+            'parent_id' => ['nullable', 'integer', 'exists:clients,id'],
             'is_active' => ['boolean'],
+
+            'owner_id' => ['required', 'integer', 'exists:users,id'],
+
+            'observers' => ['nullable', 'array'],
+            'observers.*' => ['integer', 'distinct', 'exists:users,id'],
 
             'bio' => ['nullable', 'string'],
 
@@ -43,14 +50,27 @@ class ClientStoreRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            $user = $this->user();
+
+            $ownerId = (int) $this->input('owner_id');
+            if ($ownerId && User::find($ownerId)?->hasRole('admin')) {
+                $validator->errors()->add('owner_id', 'Администратор не может быть владельцем клиента');
+            }
+
             if ($this->input('type') === ClientType::EMPLOYEE->value && !$this->input('parent_id')) {
                 $validator->errors()->add('parent_id', 'Сотрудник должен быть привязан к компании');
             }
 
             if ($this->input('parent_id')) {
                 $parent = Client::find($this->input('parent_id'));
+
                 if ($parent && $parent->type !== ClientType::LEGAL) {
                     $validator->errors()->add('parent_id', 'Родительская запись должна быть организацией');
+                }
+
+                if ($parent && !$user->hasRole('admin')
+                    && !$parent->managers()->where('user_id', $user->id)->exists()) {
+                    $validator->errors()->add('parent_id', 'Родительская компания вам недоступна');
                 }
             }
         });

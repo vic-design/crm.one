@@ -8,7 +8,7 @@ export type ClientType = 'individual' | 'legal' | 'employee';
 /**
  * Роль менеджера в pivot (соответствует App\Enums\ClientUserRole)
  */
-export type ClientUserRole = 'owner' | 'observer';
+export type ClientUserRole = 'creator' | 'owner' | 'observer';
 
 /**
  * Область применимости типа характеристики (соответствует App\Enums\ClientDetailTypeScope)
@@ -116,4 +116,25 @@ export interface ClientListResponse {
     current_page: number;
     prev_page_url: string | null;
     next_page_url: string | null;
+}
+
+/**
+ * Плоская запись менеджера из editData — одна на человека
+ */
+export interface ClientManagerItem {
+    id: number;
+    name: string;
+    role: ClientUserRole;
+    is_owner: boolean;
+}
+
+/**
+ * Ответ clients.edit-data
+*/
+export interface ClientEditData {
+    profile: ClientProfile | null;
+    managers: ClientManagerItem[];
+    effective_owner_id: number | null;
+    can_manage_managers: boolean;
+    can_edit_creator: boolean;
 }

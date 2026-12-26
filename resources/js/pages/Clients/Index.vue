@@ -52,6 +52,8 @@ const props = defineProps<{
     availableCompanies: { id: number; name: string }[];
     filters?: ClientFilters;
     perPageOptions?: number[];
+    availableOwners: { id: number; name: string }[];
+    availableUsers: { id: number; name: string }[];
 }>();
 
 const { can } = usePermission();
@@ -307,6 +309,7 @@ const getPageNumber = (index: number) => {
                 :available-detail-types="availableDetailTypes"
                 :available-contact-types="availableContactTypes"
                 :available-companies="availableCompanies"
+                :available-owners="availableOwners" :available-users="availableManagers"
             />
             <ClientEditDialog
                 ref="editDialogRef"
@@ -314,6 +317,7 @@ const getPageNumber = (index: number) => {
                 :available-detail-types="availableDetailTypes"
                 :available-contact-types="availableContactTypes"
                 :available-companies="availableCompanies"
+                :available-owners="availableOwners" :available-users="availableManagers"
             />
             <ClientDeleteDialog ref="deleteDialogRef" />
         </div>

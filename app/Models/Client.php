@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\ClientType;
+use App\Enums\ClientUserRole;
 use App\Models\Traits\HasTags;
 use App\Models\Traits\Loggable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +29,7 @@ class Client extends Model implements HasMedia
     protected $casts = [
         'type' => ClientType::class,
         'is_active' => 'boolean',
+        'can_view' => 'boolean',
     ];
 
     protected $appends = ['avatar_url'];
@@ -104,5 +107,69 @@ class Client extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('avatars')->singleFile();
+    }
+
+    /**
+     * Clinet's creator
+     * @return User|null
+     */
+    public function creator(): ?User
+    {
+        return $this->managers->firstWhere('pivot.role', ClientUserRole::CREATOR->value);
+    }
+
+    /**
+     * Point of truth: is owner, or creator
+     * @return User|null
+     */
+    public function effectiveOwner(): ?User
+    {
+        return $this->managers->firstWhere('pivot.role', ClientUserRole::OWNER->value)
+            ?? $this->creator();
+    }
+
+    /**
+     * Who can manage client's managers
+     * @param User $user
+     * @return boolean
+     */
+    public function isManagedBy(User $user): bool
+    {
+        $manager = $this->managers->firstWhere('id', $user->id);
+
+        return $manager !== null && in_array(
+            $manager->pivot->role,
+            [ClientUserRole::CREATOR->value, ClientUserRole::OWNER->value],
+            true
+        );
+    }
+
+    /**
+     * Clients visibility
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param User $user
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('admin')) {
+            return $query;
+        }
+
+        return $query->whereHas(
+            'managers',
+            fn ($q) => $q->where('users.id', $user->id)
+        );
+    }
+
+    /**
+     * Visible to whom?
+     * @param User $user
+     * @return boolean
+     */
+    public function isVisibleTo(User $user): bool
+    {
+        return $user->hasRole('admin')
+            || $this->managers->contains('id', $user->id);
     }
 }

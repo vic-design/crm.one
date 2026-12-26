@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios';
 import { ref, computed } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
@@ -15,6 +15,7 @@ import type {
     ClientDetailType,
     ClientDetailTypeScope,
     ContactTypeInfo,
+    ClientManagerItem,
 } from '@/types';
 import { createEmptyContact } from '@/types/contacts';
 
@@ -23,6 +24,8 @@ const props = defineProps<{
     availableDetailTypes: ClientDetailType[];
     availableContactTypes: ContactTypeInfo[];
     availableCompanies: { id: number; name: string }[];
+    availableOwners: { id: number; name: string }[];
+    availableUsers: { id: number; name: string }[];
 }>();
 
 const isOpen = ref(false);
@@ -47,7 +50,24 @@ const form = useForm({
         description: string;
     }[],
     avatar: null as File | null,
+    creator_id: null as number | null,
+    owner_id: null as number | null,
+    observers: [] as number[],
 });
+
+const page = usePage();
+const authUserId = computed(() => (page.props as any).auth?.user?.id as number | undefined);
+
+
+const ownerOptions = computed(() =>
+    props.availableOwners.map((u) => ({
+        id: u.id,
+        label: u.id === authUserId.value ? `Я (${u.name})` : u.name,
+    })),
+);
+
+// 'managers' — серверный ключ ошибки, не поле формы: FormDataErrors его не знает
+const serverErrors = computed(() => form.errors as Record<string, string | undefined>);
 
 const avatarPreview = computed(() => {
     return form.avatar ? URL.createObjectURL(form.avatar) : null;
@@ -60,34 +80,43 @@ const openDialog = async (client: Client) => {
     form.type = client.type;
     form.parent_id = client.parent_id;
     form.is_active = client.is_active;
+    form.bio = '';
+    form.details = [];
+    form.contacts = [];
     form.avatar = null;
-
-    deletingContactIndex.value = null;
-    deletingDetailIndex.value = null;
+    form.creator_id = null;
+    form.owner_id = null;
+    form.observers = [];
 
     try {
         const { data } = await axios.get(`/api/clients/${client.id}/edit-data`);
         const profile = data.profile;
 
         form.bio = profile?.bio || '';
-
         form.details = profile?.details?.length
-            ? profile.details.map((d: any) => ({
-                id: d.id,
-                client_detail_type_id: d.client_detail_type_id,
-                custom_type_name: d.custom_type_name || '',
-                value: d.value,
-                details: d.details || '',
-              }))
-            : [];
-
+        ? profile.details.map((d: any) => ({
+            id: d.id,
+            client_detail_type_id: d.client_detail_type_id,
+            custom_type_name: d.custom_type_name || '',
+            value: d.value,
+            details: d.details || '',
+            }))
+        : [];
         form.contacts = profile?.contacts?.length
-            ? profile.contacts.map((c: any) => ({
-                type: c.type,
-                value: c.value,
-                description: c.description || '',
-              }))
-            : [createEmptyContact()];
+        ? profile.contacts.map((c: any) => ({
+            type: c.type,
+            value: c.value,
+            description: c.description || '',
+            }))
+        : [createEmptyContact()];
+
+        const managers = data.managers as ClientManagerItem[];
+        const creator = managers.find((m) => m.role === 'creator');
+        form.creator_id = creator?.id ?? null;
+        form.owner_id = data.effective_owner_id;
+        form.observers = managers.filter((m) => m.role === 'observer').map((m) => m.id);
+        canManageManagers.value = data.can_manage_managers;
+        canEditCreator.value = data.can_edit_creator;
     } catch (e) {
         form.bio = '';
         form.details = [];
@@ -139,27 +168,38 @@ const getContactTypeInfo = (value: string): ContactTypeInfo | undefined => {
 const submit = () => {
     if (!currentClient.value) return;
 
-    form.transform((data) => ({
-        ...data,
-        contacts: data.contacts
-            .filter((c) => c.value.trim() !== '')
-            .map((c) => ({
-                ...c,
-                description: c.description || null,
+    form
+        .transform((data) => ({
+            ...data,
+            contacts: data.contacts
+                .filter((c: any) => c.value.trim() !== '')
+                .map((c: any) => ({ ...c, description: c.description || null })),
+            details: data.details.map((d: any) => ({
+                ...d,
+                client_detail_type_id: d.client_detail_type_id === 'custom' ? null : d.client_detail_type_id,
+                custom_type_name: d.custom_type_name || null,
+                details: d.details || null,
             })),
-        details: data.details.map((d) => ({
-            ...d,
-            client_detail_type_id: d.client_detail_type_id === 'custom' ? null : d.client_detail_type_id,
-            custom_type_name: d.custom_type_name || null,
-            details: d.details || null,
-        })),
-    })).put(clients.update({ client: currentClient.value.id }).url, {
-        forceFormData: true,
-        onSuccess: () => {
-            isOpen.value = false;
-            form.reset();
-        },
-    });
+            ...(canManageManagers.value
+                ? {
+                    managers: [
+                    { user_id: data.creator_id, role: 'creator' as const },
+                    ...(data.owner_id !== data.creator_id
+                        ? [{ user_id: data.owner_id, role: 'owner' as const }]
+                        : []),
+                    ...data.observers
+                        .filter((id: number) => id !== data.creator_id && id !== data.owner_id)
+                        .map((id: number) => ({ user_id: id, role: 'observer' as const })),
+                    ],
+                }
+                : {}),
+            }))
+            .put(clients.update.url({ client: currentClient.value.id }), {
+            onSuccess: () => {
+                isOpen.value = false;
+                form.reset();
+            },
+        });
 };
 
 const deletingContactIndex = ref<number | null>(null);
@@ -170,6 +210,13 @@ const getDetailTypeName = (typeId: number | string | null): string | null => {
     const type = props.availableDetailTypes.find(t => t.id === Number(typeId));
     return type?.name || null;
 };
+
+const canEditCreator = ref(false);
+const canManageManagers = ref(false);
+
+const observerOptions = computed(() =>
+  props.availableUsers.filter((u) => u.id !== form.creator_id && u.id !== form.owner_id),
+);
 
 defineExpose({ openDialog });
 </script>
@@ -246,6 +293,34 @@ defineExpose({ openDialog });
                         />
                         <Label for="is_active" class="cursor-pointer">Активный клиент</Label>
                     </div>
+
+                    <fieldset :disabled="!canManageManagers" class="space-y-4"
+                        :class="{ 'opacity-50 pointer-events-none': !canManageManagers }">
+                        <h3 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Менеджеры</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="space-y-2">
+                            <Label>Создатель 🔒</Label>
+                            <select v-model="form.creator_id" :disabled="!canEditCreator" class="...zinc-классы...">
+                                <option v-for="u in availableUsers" :key="u.id" :value="u.id">{{ u.name }}</option>
+                            </select>
+                            </div>
+                            <div class="space-y-2">
+                            <Label>Владелец *</Label>
+                            <select v-model="form.owner_id" class="...">
+                                <option v-for="u in ownerOptions" :key="u.id" :value="u.id">{{ u.label }}</option>
+                            </select>
+                            <InputError :message="form.errors.owner_id" />
+                            </div>
+                            <div class="space-y-2">
+                            <Label>Наблюдатели</Label>
+                            <select v-model="form.observers" multiple size="4" class="...">
+                                <option v-for="u in observerOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
+                            </select>
+                            </div>
+                        </div>
+                        <InputError :message="serverErrors.managers" />
+                    </fieldset>
+
                 </div>
 
                 <!-- Секция: Контакты -->

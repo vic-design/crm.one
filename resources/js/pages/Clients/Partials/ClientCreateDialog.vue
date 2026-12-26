@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
@@ -21,6 +21,8 @@ const props = defineProps<{
     availableDetailTypes: ClientDetailType[];
     availableContactTypes: ContactTypeInfo[];
     availableCompanies: { id: number; name: string }[];
+    availableOwners: { id: number; name: string }[];
+    availableUsers: { id: number; name: string }[];
 }>();
 
 const isOpen = ref(false);
@@ -43,6 +45,8 @@ const form = useForm({
         description: string;
     }[],
     avatar: null as File | null,
+    owner_id: null as number | null,
+    observers: [] as number[],
 });
 
 const avatarPreview = computed(() => {
@@ -98,18 +102,16 @@ const submit = () => {
     form.transform((data) => ({
         ...data,
         contacts: data.contacts
-            .filter((c) => c.value.trim() !== '')
-            .map((c) => ({
-                ...c,
-                description: c.description || null,
-            })),
-        details: data.details.map((d) => ({
+            .filter((c: any) => c.value.trim() !== '')
+            .map((c: any) => ({ ...c, description: c.description || null })),
+        details: data.details.map((d: any) => ({
             ...d,
             client_detail_type_id: d.client_detail_type_id === 'custom' ? null : d.client_detail_type_id,
             custom_type_name: d.custom_type_name || null,
             details: d.details || null,
         })),
-    })).post(clients.store().url, {
+    }))
+    .post(clients.store.url(), {
         forceFormData: true,
         onSuccess: () => {
             isOpen.value = false;
@@ -117,6 +119,20 @@ const submit = () => {
         },
     });
 };
+
+const page = usePage();
+const authUserId = computed(() => (page.props as any).auth?.user?.id as number | undefined);
+
+const ownerOptions = computed(() =>
+  props.availableOwners.map((u) => ({
+    id: u.id,
+    label: u.id === authUserId.value ? `Я (${u.name})` : u.name,
+  })),
+);
+
+const observerOptions = computed(() =>
+  props.availableUsers.filter((u) => u.id !== authUserId.value && u.id !== form.owner_id),
+);
 
 defineExpose({ openDialog });
 </script>
@@ -191,6 +207,27 @@ defineExpose({ openDialog });
                             class="rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-blue-600"
                         />
                         <Label for="is_active" class="cursor-pointer">Активный клиент</Label>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <Label for="owner_id">Владелец *</Label>
+                            <select id="owner_id" v-model="form.owner_id"
+                            class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700">
+                            <option :value="null" disabled>Выберите владельца</option>
+                            <option v-for="u in ownerOptions" :key="u.id" :value="u.id">{{ u.label }}</option>
+                            </select>
+                            <InputError :message="form.errors.owner_id" />
+                        </div>
+
+                        <div class="space-y-2">
+                            <Label for="observers">Наблюдатели</Label>
+                            <select id="observers" v-model="form.observers" multiple size="4"
+                            class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700">
+                            <option v-for="u in observerOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
+                            </select>
+                            <InputError :message="form.errors.observers" />
+                        </div>
                     </div>
                 </div>
 

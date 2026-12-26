@@ -13,11 +13,6 @@ Route::inertia('/', 'Welcome', [
     'canRegister' => Features::enabled(Features::registration()),
 ])->name('home');
 
-// Route::get('/', function () {
-//     return redirect(route('dashboard'));
-// })->name('home');
-
-
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 
@@ -35,14 +30,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::resource('tags', TagsController::class)->except(['create', 'edit']);
-    Route::resource('clients', ClientsController::class);
+    Route::resource('clients', ClientsController::class)->except(['create', 'edit']);
 
     Route::prefix('api')->group(function() {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');
         Route::get('/roles', [RolesController::class, 'all'])->name('roles.all');
         Route::get('clients/{client}/edit-data', [ClientsController::class, 'editData'])
             ->name('clients.edit-data')
-            ->middleware('auth');
+            ->middleware('can:view,client');
     });
 
 });
