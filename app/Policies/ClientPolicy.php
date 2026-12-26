@@ -20,11 +20,7 @@ class ClientPolicy
             return null;
         }
 
-        if ($user->hasRole('admin')) {
-            return true;
-        }
-
-        return null;
+        return $user->hasRole('admin') ? true : null;
     }
 
     /**
@@ -45,10 +41,6 @@ class ClientPolicy
      */
     public function view(User $user, Client $client): bool
     {
-        if ($user->can('view all clients')) {
-            return true;
-        }
-
         return $client->managers()->where('user_id', $user->id)->exists();
     }
 
@@ -70,11 +62,13 @@ class ClientPolicy
      */
     public function update(User $user, Client $client): bool
     {
-        return $user->can('edit clients') &&
-               $client->managers()->where('user_id', $user->id)->exists();
+        return $client->managers()
+            ->where('user_id', $user->id)
+            ->whereIn('role', [ClientUserRole::OWNER->value, ClientUserRole::CREATOR->value])
+            ->exists();
     }
 
-    /**
+     /**
      * Determine whether the user can delete the model.
      * @param \App\Models\User $user
      * @param \App\Models\Client $client
@@ -86,12 +80,16 @@ class ClientPolicy
             return false;
         }
 
-        $isOwner = $client->managers()
+        if ($user->hasRole('admin')) {
+            return $user->can('delete clients');
+        }
+
+        $canManage = $client->managers()
             ->where('user_id', $user->id)
-            ->wherePivot('role', ClientUserRole::OWNER->value)
+            ->whereIn('role', [ClientUserRole::CREATOR->value, ClientUserRole::OWNER->value])
             ->exists();
 
-        return ($isOwner || $user->hasRole('admin')) && $user->can('delete clients');
+        return $canManage && $user->can('delete clients');
     }
 
     /**

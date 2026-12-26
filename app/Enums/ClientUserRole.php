@@ -4,12 +4,14 @@ namespace App\Enums;
 
 enum ClientUserRole: string
 {
+    case CREATOR = 'creator';
     case OWNER = 'owner';
     case OBSERVER = 'observer';
 
     public function label(): string
     {
         return match ($this) {
+            self::CREATOR => 'Создатель',
             self::OWNER => 'Основной менеджер',
             self::OBSERVER => 'Наблюдатель',
         };

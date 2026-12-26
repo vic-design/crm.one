@@ -20,6 +20,7 @@ class ClientStoreRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:' . implode(',', ClientType::values())],
             'parent_id' => ['nullable', 'exists:clients,id'],
+            'owner_id' => ['nullable', 'exists:users,id'],
             'is_active' => ['boolean'],
 
             'bio' => ['nullable', 'string'],

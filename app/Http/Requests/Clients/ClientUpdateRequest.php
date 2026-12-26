@@ -36,6 +36,10 @@ class ClientUpdateRequest extends FormRequest
             'contacts.*.value' => ['required', 'string', 'max:255'],
             'contacts.*.description' => ['nullable', 'string', 'max:255'],
 
+            'managers' => ['nullable', 'array'],
+            'managers.*.user_id' => ['required', 'exists:users,id'],
+            'managers.*.role' => ['required', 'in:creator,owner,observer'],
+
             'avatar' => ['nullable', 'image', 'max:2048'],
         ];
     }

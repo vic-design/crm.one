@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ClientType;
+use App\Enums\ClientUserRole;
 use App\Enums\ContactType;
 use App\Http\Requests\Clients\ClientStoreRequest;
 use App\Http\Requests\Clients\ClientUpdateRequest;
@@ -89,6 +90,7 @@ class ClientsController extends Controller
     public function store(ClientStoreRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $currentUser = Auth::user();
 
         $client = Client::create([
             'name' => $validated['name'],
@@ -96,6 +98,22 @@ class ClientsController extends Controller
             'parent_id' => $validated['parent_id'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
         ]);
+
+        // Всегда добавляем создателя
+        $client->managers()->attach($currentUser->id, [
+            'role' => ClientUserRole::CREATOR->value,
+        ]);
+
+        // Если указан ДРУГОЙ владелец (не сам создатель) — добавляем его
+        if (!empty($validated['owner_id']) && $validated['owner_id'] !== $currentUser->id) {
+            $ownerUser = User::find($validated['owner_id']);
+            // Админ не может быть владельцем
+            if (!$ownerUser?->hasRole('admin')) {
+                $client->managers()->attach($validated['owner_id'], [
+                    'role' => ClientUserRole::OWNER->value,
+                ]);
+            }
+        }
 
         $profile = ClientProfile::create([
             'client_id' => $client->id,
@@ -217,6 +235,53 @@ class ClientsController extends Controller
             $client->addMediaFromRequest('avatar')->toMediaCollection('avatars');
         }
 
+        if (isset($validated['managers'])) {
+            $currentUser = Auth::user();
+            $isAdmin = $currentUser->hasRole('admin');
+
+            $currentManagers = $client->managers()->get()->keyBy('id');
+            $creatorRecord = $currentManagers->firstWhere('pivot.role', ClientUserRole::CREATOR->value);
+            $creatorId = $creatorRecord?->id;
+
+            $newManagerIds = [];
+
+            foreach ($validated['managers'] as $managerData) {
+                $userId = (int) $managerData['user_id'];
+                $role = $managerData['role'];
+
+                $targetUser = User::find($userId);
+                if ($role === ClientUserRole::OWNER->value && $targetUser?->hasRole('admin')) {
+                    continue;
+                }
+
+                if (!$isAdmin && $userId === $creatorId) {
+                    $newManagerIds[] = $creatorId;
+                    continue;
+                }
+
+                $newManagerIds[] = $userId;
+
+                if ($currentManagers->has($userId)) {
+                    $client->managers()->updateExistingPivot($userId, ['role' => $role]);
+                } else {
+                    $client->managers()->attach($userId, ['role' => $role]);
+                }
+            }
+
+            $toDetach = array_diff(
+                $currentManagers->keys()->toArray(),
+                $newManagerIds
+            );
+
+            if (!$isAdmin && $creatorId) {
+                $toDetach = array_diff($toDetach, [$creatorId]);
+            }
+
+            if (!empty($toDetach)) {
+                $client->managers()->detach($toDetach);
+            }
+        }
+
         return redirect()->back()
             ->with('success', 'Клиент обновлен успешно');
     }
@@ -272,10 +337,30 @@ class ClientsController extends Controller
         $client->load([
             'profile.details.type',
             'profile.contacts',
+            'managers',
         ]);
+
+        $managers = $client->managers->map(fn($manager) => [
+            'id' => $manager->id,
+            'name' => $manager->name,
+            'role' => $manager->pivot->role,
+        ]);
+
+        $hasOwner = $managers->contains('role', ClientUserRole::OWNER->value);
+        $creator = $managers->firstWhere('role', ClientUserRole::CREATOR->value);
+
+        if (!$hasOwner && $creator) {
+            $managers->push([
+                'id' => $creator['id'],
+                'name' => $creator['name'],
+                'role' => ClientUserRole::OWNER->value,
+                'is_virtual' => true, // флаг для UI: не показывать дважды
+            ]);
+        }
 
         return response()->json([
             'profile' => $client->profile,
+            'managers' => $managers->values(),
         ]);
     }
 }
