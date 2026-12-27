@@ -1,296 +1,252 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { Client, ContactTypeInfo, ClientType, ClientDetailType } from '@/types';
-import clients from '@/routes/clients';
 import Button from '@/components/ui/button/Button.vue';
-import FloatingBackButton from '@/components/FloatingBackButton.vue';
 import ClientEditDialog from './Partials/ClientEditDialog.vue';
+import ClientDeleteDialog from './Partials/ClientDeleteDialog.vue';
+import clients from '@/routes/clients';
+import type { Client, ClientDetailType, ContactTypeInfo } from '@/types';
 import {
-    Pencil,
-    ArrowLeft,
-    Building2,
-    User,
-    Briefcase,
-    Calendar,
-    CheckCircle2,
-    XCircle,
-    Users
+    ArrowLeft, Pencil, Trash2, Building2, User, Briefcase, Users, Crown,
+    Calendar, CheckCircle2, XCircle, Phone, Mail, MessageCircle, Globe,
+    MapPin, Send, Lock, Tag as TagIcon,
 } from 'lucide-vue-next';
-import { formatDate } from '@/lib/utils.js';
 
 const props = defineProps<{
     client: Client;
-    availableContactTypes: ContactTypeInfo[];
+    availableTypes: Record<string, string>;
     availableDetailTypes: ClientDetailType[];
+    availableContactTypes: ContactTypeInfo[];
     availableCompanies: { id: number; name: string }[];
+    availableOwners: { id: number; name: string }[];
+    availableUsers: { id: number; name: string }[];
+    canUpdate: boolean;
+    canDelete: boolean;
 }>();
 
 const breadcrumbs = [
     { title: 'Клиенты', href: clients.index().url },
-    { title: props.client.name, href: clients.show({ client: props.client.id }).url }
+    { title: props.client.name, href: clients.show({ client: props.client.id }).url },
 ];
 
-const editDialogRef = ref<InstanceType<typeof ClientEditDialog> | null>(null);
+const editRef = ref<InstanceType<typeof ClientEditDialog> | null>(null);
+const deleteRef = ref<InstanceType<typeof ClientDeleteDialog> | null>(null);
 
 const goBack = () => {
-    if (window.history.length > 1) {
-        window.history.back();
-    } else {
-        router.visit(clients.index().url);
-    }
+    window.history.length > 1 ? window.history.back() : router.visit(clients.index().url);
 };
 
-const openEdit = () => {
-    editDialogRef.value?.openDialog(props.client);
+const typeMeta: Record<string, { label: string; icon: any; cls: string }> = {
+    legal: { label: 'Организация', icon: Building2, cls: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
+    individual: { label: 'Физлицо', icon: User, cls: 'bg-violet-500/10 text-violet-400 border-violet-500/20' },
+    employee: { label: 'Сотрудник', icon: Briefcase, cls: 'bg-teal-500/10 text-teal-400 border-teal-500/20' },
 };
 
-const getContactLabel = (type: string) => {
-    const found = props.availableContactTypes.find(t => t.value === type);
-    return found ? found.label : type;
+const roleMeta: Record<string, { label: string; cls: string }> = {
+    creator: { label: 'Создатель', cls: 'bg-zinc-700/50 text-zinc-300 border-zinc-600' },
+    owner: { label: 'Владелец', cls: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+    observer: { label: 'Наблюдатель', cls: 'bg-zinc-800 text-zinc-400 border-zinc-700' },
 };
 
-const typeIconMap: Record<ClientType, typeof User> = {
-    legal: Building2,
-    employee: Briefcase,
-    individual: User,
+const contactIcons: Record<string, any> = {
+    phone: Phone, email: Mail, whatsapp: MessageCircle, telegram: Send,
+    website: Globe, address: MapPin,
 };
 
-const typeLabelMap: Record<ClientType, string> = {
-    legal: 'Юридическое лицо',
-    individual: 'Физическое лицо',
-    employee: 'Сотрудник',
-};
+const meta = computed(() => typeMeta[props.client.type ?? ''] ?? typeMeta.individual);
 
-const typeColorMap: Record<ClientType, string> = {
-    legal: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-    employee: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    individual: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-};
+const effectiveOwnerId = computed(() => {
+    const ms = props.client.managers ?? [];
+    return (ms.find((m) => m.pivot?.role === 'owner') ?? ms.find((m) => m.pivot?.role === 'creator'))?.id ?? null;
+});
 
-const managerRoleLabelMap: Record<string, string> = {
-    owner: 'Основной менеджер',
-    observer: 'Наблюдатель',
-};
+const sortedManagers = computed(() => {
+    const order: Record<string, number> = { creator: 0, owner: 1, observer: 2 };
+    return [...(props.client.managers ?? [])].sort(
+        (a, b) => (order[a.pivot?.role ?? 'observer'] ?? 3) - (order[b.pivot?.role ?? 'observer'] ?? 3),
+    );
+});
 
-const managerRoleColorMap: Record<string, string> = {
-    owner: 'bg-blue-500/20 text-blue-400',
-    observer: 'bg-zinc-700 text-zinc-400',
-};
+const contacts = computed(() => props.client.profile?.contacts ?? []);
+const details = computed(() => props.client.profile?.details ?? []);
+const children = computed(() => props.client.children ?? []);
+const tags = computed(() => props.client.tags ?? []);
+
+const contactLabel = (v: string) => props.availableContactTypes.find((t) => t.value === v)?.label ?? v;
+const contactIcon = (v: string) => contactIcons[v] ?? MessageCircle;
+
+const detailName = (d: any) => d.type?.name ?? d.custom_type_name ?? 'Характеристика';
+
+const fmtDate = (s?: string | null) =>
+    s ? new Date(s).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+
+const showUrl = (id: number) => clients.show({ client: id }).url;
 </script>
 
 <template>
-    <Head :title="`Клиент: ${client.name}`" />
+    <Head :title="client.name" />
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="p-6 space-y-6">
-            <!-- Верхняя панель -->
-            <div class="flex items-center gap-4">
-                <Button variant="outline" size="icon" @click="goBack">
-                    <ArrowLeft class="h-4 w-4" />
-                </Button>
-                <h1 class="text-2xl font-bold text-white">Профиль клиента</h1>
-            </div>
-
-            <!-- Основная карточка -->
-            <div class="bg-zinc-900/50 border border-zinc-800 rounded-lg p-6">
-                <div class="flex flex-col md:flex-row items-start md:items-center gap-6">
-                    <img
-                        v-if="client.avatar_url"
-                        :src="client.avatar_url"
-                        class="w-24 h-24 rounded-full object-cover border-2 border-zinc-700"
-                    />
-                    <div v-else class="w-24 h-24 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-500 border-2 border-zinc-700">
-                        <component :is="typeIconMap[client.type]" class="h-10 w-10" />
-                    </div>
-
-                    <div class="flex-1 space-y-2">
-                        <div class="flex items-center gap-3 flex-wrap">
-                            <h2 class="text-2xl font-bold text-white">{{ client.name }}</h2>
-                            <span
-                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"
-                                :class="typeColorMap[client.type]"
-                            >
-                                {{ typeLabelMap[client.type] }}
-                            </span>
-                            <span
-                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border"
-                                :class="client.is_active ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'"
-                            >
-                                <component :is="client.is_active ? CheckCircle2 : XCircle" class="mr-1 h-3 w-3" />
-                                {{ client.is_active ? 'Активен' : 'Неактивен' }}
-                            </span>
-                        </div>
-
-                        <div v-if="client.parent" class="flex items-center gap-2 text-zinc-400 text-sm">
-                            <Building2 class="h-4 w-4" />
-                            <span>Входит в состав: </span>
-                            <a :href="clients.show({ client: client.parent.id }).url" class="text-blue-400 hover:underline">
-                                {{ client.parent.name }}
-                            </a>
-                        </div>
-
-                        <div class="flex items-center gap-2 text-zinc-400 text-sm">
-                            <Calendar class="h-4 w-4" />
-                            <span>Создан: {{ formatDate(client.created_at) }}</span>
-                        </div>
-                    </div>
-
-                    <Button variant="outline" class="gap-2" @click="openEdit">
-                        <Pencil class="h-4 w-4" />
-                        Редактировать
+        <div class="space-y-6 p-6">
+            <!-- Шапка -->
+            <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <Button variant="outline" size="icon" @click="goBack">
+                        <ArrowLeft class="h-4 w-4" />
+                    </Button>
+                    <h1 class="text-2xl font-bold text-zinc-100">{{ client.name }}</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <Button v-if="canUpdate" variant="outline" class="gap-2" @click="editRef?.openDialog(client)">
+                        <Pencil class="h-4 w-4" /> Редактировать
+                    </Button>
+                    <Button v-if="canDelete" variant="destructive" class="gap-2" @click="deleteRef?.openDialog(client.id, client.name)">
+                        <Trash2 class="h-4 w-4" /> Удалить
                     </Button>
                 </div>
             </div>
 
-            <!-- Менеджеры и Структура -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-zinc-900/50 border border-zinc-800 rounded-lg p-4">
-                    <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                        <Users class="h-5 w-5" />
-                        Менеджеры
-                        <span class="text-sm font-normal text-zinc-400">({{ client.managers?.length || 0 }})</span>
-                    </h3>
-                    <div v-if="client.managers?.length" class="flex flex-wrap gap-2">
-                        <div
-                            v-for="manager in client.managers"
-                            :key="manager.id"
-                            class="inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium bg-zinc-800 text-zinc-200 border border-zinc-700"
-                        >
-                            {{ manager.name }}
-                            <span
-                                v-if="manager.pivot.role"
-                                class="ml-2 text-xs px-1.5 py-0.5 rounded"
-                                :class="managerRoleColorMap[manager.pivot.role]"
-                            >
-                                {{ managerRoleLabelMap[manager.pivot.role] }}
+            <!-- Карточка-герой -->
+            <div class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-6">
+                <div class="flex flex-col gap-6 md:flex-row md:items-center">
+                    <img v-if="client.avatar_url" :src="client.avatar_url"
+                        class="h-24 w-24 rounded-full border-2 border-zinc-700 object-cover" />
+                    <div v-else class="flex h-24 w-24 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-800 text-zinc-500">
+                        <component :is="meta.icon" class="h-10 w-10" />
+                    </div>
+
+                    <div class="flex-1 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-2xl font-bold text-zinc-100">{{ client.name }}</h2>
+                            <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium" :class="meta.cls">
+                                {{ meta.label }}
+                            </span>
+                            <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                                :class="client.is_active ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'">
+                                <component :is="client.is_active ? CheckCircle2 : XCircle" class="h-3 w-3" />
+                                {{ client.is_active ? 'Активен' : 'Неактивен' }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-400">
+                            <!-- Компания-родитель: ссылка только при can_view -->
+                            <div v-if="client.parent" class="flex items-center gap-2">
+                                <Building2 class="h-4 w-4 text-zinc-500" />
+                                <Link v-if="client.parent.can_view" :href="showUrl(client.parent.id)"
+                                    class="text-blue-400 hover:underline">{{ client.parent.name }}</Link>
+                                <span v-else class="inline-flex items-center gap-1 text-zinc-400">
+                                    {{ client.parent.name }} <Lock class="h-3 w-3 text-zinc-600" />
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <Calendar class="h-4 w-4 text-zinc-500" />
+                                <span>Создан {{ fmtDate(client.created_at) }}</span>
+                            </div>
+                        </div>
+
+                        <div v-if="tags.length" class="flex flex-wrap gap-1.5">
+                            <span v-for="tag in tags" :key="tag.id"
+                                class="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+                                <TagIcon class="h-3 w-3" /> {{ tag.name }}
                             </span>
                         </div>
                     </div>
-                    <p v-else class="text-zinc-500 text-sm">Менеджеры не назначены</p>
-                </div>
-
-                <div class="bg-zinc-900/50 border border-zinc-800 rounded-lg p-4">
-                    <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                        <Building2 class="h-5 w-5" />
-                        Структура
-                    </h3>
-                    <div v-if="client.children?.length" class="space-y-2">
-                        <a
-                            v-for="child in client.children"
-                            :key="child.id"
-                            :href="clients.show({ client: child.id }).url"
-                            class="flex items-center gap-2 p-2 rounded-md hover:bg-zinc-800/50 transition-colors border border-transparent hover:border-zinc-700"
-                        >
-                            <Briefcase class="h-4 w-4 text-zinc-500" />
-                            <span class="text-zinc-200 text-sm">{{ child.name }}</span>
-                        </a>
-                    </div>
-                    <p v-else class="text-zinc-500 text-sm">
-                        {{ client.type === 'legal' ? 'Нет привязанных сотрудников' : 'Нет дочерних записей' }}
-                    </p>
                 </div>
             </div>
 
-            <!-- Профиль, характеристики и контакты -->
-            <div class="bg-zinc-900/50 border border-zinc-800 rounded-lg p-4">
-                <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                    <User class="h-5 w-5" />
-                    Профиль и контакты
-                </h3>
-
-                <!-- Характеристики -->
-                <div v-if="client.profile?.details?.length" class="mb-6">
-                    <h4 class="text-zinc-400 text-sm mb-3 font-medium uppercase tracking-wider">Характеристики</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div
-                            v-for="detail in client.profile.details"
-                            :key="detail.id"
-                            class="p-3 bg-zinc-950/50 rounded-md border border-zinc-800"
-                        >
-                            <div class="text-xs text-zinc-500 mb-1">
-                                {{ detail.type?.name || detail.custom_type_name || 'Не указано' }}
-                            </div>
-                            <div class="text-sm text-zinc-200 font-medium wrap-break-word">
-                                {{ detail.value }}
-                            </div>
-                            <div v-if="detail.details" class="text-xs text-zinc-500 mt-1 italic">
-                                {{ detail.details }}
-                            </div>
+            <!-- Сетка секций -->
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <!-- Менеджеры -->
+                <section class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+                    <h3 class="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-100">
+                        <Users class="h-5 w-5 text-zinc-500" /> Менеджеры
+                    </h3>
+                    <div v-if="sortedManagers.length" class="space-y-2">
+                        <div v-for="m in sortedManagers" :key="m.id"
+                            class="flex items-center justify-between rounded-md border border-zinc-800 bg-zinc-950/40 px-3 py-2">
+                            <span class="flex items-center gap-2 text-sm text-zinc-200">
+                                <Crown v-if="m.id === effectiveOwnerId" class="h-4 w-4 text-amber-400" />
+                                {{ m.name }}
+                            </span>
+                            <span class="rounded border px-2 py-0.5 text-xs" :class="roleMeta[m.pivot?.role ?? 'observer'].cls">
+                                {{ roleMeta[m.pivot?.role ?? 'observer'].label }}
+                            </span>
                         </div>
                     </div>
-                </div>
+                    <p v-else class="text-sm text-zinc-500">Менеджеры не назначены</p>
+                </section>
+
+                <!-- Сотрудники / иерархия -->
+                <section class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+                    <h3 class="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-100">
+                        <Briefcase class="h-5 w-5 text-zinc-500" /> Сотрудники
+                    </h3>
+                    <div v-if="children.length" class="space-y-1.5">
+                        <template v-for="child in children" :key="child.id">
+                            <Link v-if="child.can_view" :href="showUrl(child.id)"
+                                class="flex items-center gap-2 rounded-md border border-transparent px-3 py-2 text-sm text-zinc-200 transition-colors hover:border-zinc-700 hover:bg-zinc-800">
+                                <Briefcase class="h-4 w-4 text-zinc-500" /> {{ child.name }}
+                            </Link>
+                            <span v-else class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-500">
+                                <Briefcase class="h-4 w-4 text-zinc-600" /> {{ child.name }}
+                                <Lock class="h-3 w-3 text-zinc-600" />
+                            </span>
+                        </template>
+                    </div>
+                    <p v-else class="text-sm text-zinc-500">Нет сотрудников</p>
+                </section>
 
                 <!-- Контакты -->
-                <div v-if="client.profile?.contacts?.length" class="mb-6">
-                    <h4 class="text-zinc-400 text-sm mb-3 font-medium uppercase tracking-wider">Контакты</h4>
-                    <div class="space-y-1">
-                        <div
-                            v-for="contact in client.profile.contacts"
-                            :key="contact.id"
-                            class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 py-2 border-b border-zinc-800 last:border-0"
-                        >
-                            <span class="text-zinc-400 text-sm w-32 shrink-0">
-                                {{ getContactLabel(contact.type) }}:
-                            </span>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-white font-mono text-sm break-all">
-                                    {{ contact.value }}
-                                </span>
-                                <span
-                                    v-if="contact.description"
-                                    class="text-zinc-500 text-xs bg-zinc-800/50 border border-zinc-700 px-2 py-0.5 rounded-md"
-                                >
-                                    {{ contact.description }}
-                                </span>
+                <section class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+                    <h3 class="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-100">
+                        <Phone class="h-5 w-5 text-zinc-500" /> Контакты
+                    </h3>
+                    <div v-if="contacts.length" class="space-y-2">
+                        <div v-for="(c, i) in contacts" :key="i"
+                            class="flex items-start gap-3 rounded-md border border-zinc-800 bg-zinc-950/40 px-3 py-2">
+                            <component :is="contactIcon(c.type)" class="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+                            <div class="min-w-0">
+                                <div class="text-xs text-zinc-500">{{ contactLabel(c.type) }}</div>
+                                <div class="truncate text-sm text-zinc-200">{{ c.value }}</div>
+                                <div v-if="c.description" class="text-xs italic text-zinc-500">{{ c.description }}</div>
                             </div>
                         </div>
                     </div>
-                </div>
+                    <p v-else class="text-sm text-zinc-500">Контакты не добавлены</p>
+                </section>
 
-                <!-- Комментарий -->
-                <div v-if="client.profile?.bio" class="pt-2">
-                    <h4 class="text-zinc-400 text-sm mb-2 font-medium uppercase tracking-wider">Комментарий</h4>
-                    <div class="text-zinc-300 bg-zinc-950 p-3 rounded-md border border-zinc-800 whitespace-pre-wrap text-sm">
-                        {{ client.profile.bio }}
+                <!-- Характеристики -->
+                <section class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+                    <h3 class="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-100">
+                        <TagIcon class="h-5 w-5 text-zinc-500" /> Характеристики
+                    </h3>
+                    <div v-if="details.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div v-for="d in details" :key="d.id" class="rounded-md border border-zinc-800 bg-zinc-950/40 p-3">
+                            <div class="text-xs uppercase tracking-wider text-zinc-500">{{ detailName(d) }}</div>
+                            <div class="mt-1 text-sm text-zinc-200">{{ d.value }}</div>
+                            <div v-if="d.details" class="mt-1 text-xs italic text-zinc-500">{{ d.details }}</div>
+                        </div>
                     </div>
-                </div>
-
-                <p v-if="!client.profile?.details?.length && !client.profile?.contacts?.length && !client.profile?.bio" class="text-zinc-500 text-sm">
-                    Профиль не заполнен
-                </p>
+                    <p v-else class="text-sm text-zinc-500">Характеристики не добавлены</p>
+                </section>
             </div>
 
-            <!-- Системная информация -->
-            <div class="bg-zinc-900/50 border border-zinc-800 rounded-lg p-4">
-                <h3 class="text-lg font-semibold text-white mb-4">Системная информация</h3>
-                <dl class="space-y-3">
-                    <div class="flex justify-between py-2 border-b border-zinc-800">
-                        <dt class="text-zinc-400">ID</dt>
-                        <dd class="text-white font-mono">{{ client.id }}</dd>
-                    </div>
-                    <div class="flex justify-between py-2 border-b border-zinc-800">
-                        <dt class="text-zinc-400">Тип</dt>
-                        <dd class="text-white">{{ typeLabelMap[client.type] }}</dd>
-                    </div>
-                    <div class="flex justify-between py-2">
-                        <dt class="text-zinc-400">Обновлён</dt>
-                        <dd class="text-white">{{ formatDate(client.updated_at) }}</dd>
-                    </div>
-                </dl>
-            </div>
+            <!-- Комментарий -->
+            <section v-if="client.profile?.bio" class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+                <h3 class="mb-2 text-lg font-semibold text-zinc-100">Комментарий</h3>
+                <p class="whitespace-pre-line text-sm text-zinc-300">{{ client.profile.bio }}</p>
+            </section>
         </div>
 
-        <!-- Диалог редактирования -->
         <ClientEditDialog
-            ref="editDialogRef"
-            :available-types="typeLabelMap"
+            ref="editRef"
+            :available-types="availableTypes"
             :available-detail-types="availableDetailTypes"
             :available-contact-types="availableContactTypes"
             :available-companies="availableCompanies"
+            :available-owners="availableOwners"
+            :available-users="availableUsers"
         />
-
-        <!-- Плавающая кнопка назад -->
-        <FloatingBackButton :fallback-url="clients.index().url" />
+        <ClientDeleteDialog ref="deleteRef" />
     </AppLayout>
 </template>

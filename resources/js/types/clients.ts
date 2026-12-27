@@ -65,12 +65,18 @@ export interface ClientManager {
     name: string;
     email: string;
     pivot: {
+        role: ClientUserRole;
         client_id: number;
-        user_id: number;
-        role: ClientUserRole | null;
-        created_at: string;
-        updated_at: string;
+        user_id: number
     };
+}
+
+export interface ClientRelative {
+    id: number;
+    name: string;
+    type: ClientType;
+    parent_id: number | null;
+    can_view: boolean;
 }
 
 /**
@@ -88,9 +94,13 @@ export interface Client {
     deleted_at: string | null;
     /** Связи — зависят от ->load() */
     profile?: ClientProfile | null;
-    parent?: Pick<Client, 'id' | 'name' | 'type'> | null;
-    children?: Client[];
+    parent?: ClientRelative | null;
+    children?: ClientRelative[];
     managers?: ClientManager[];
+    tags?: {
+        id: number;
+        name: string
+    }[];
 }
 
 /**

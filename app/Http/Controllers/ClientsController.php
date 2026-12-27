@@ -339,6 +339,11 @@ class ClientsController extends Controller
             ->with('success', 'Клиент удален');
     }
 
+    /**
+     * @param \Illuminate\Http\Request $request
+     * @param \App\Models\Client $client
+     * @return \Inertia\Response
+     */
     public function show(Request $request, Client $client): Response
     {
         $this->authorize('view', $client);
@@ -346,7 +351,6 @@ class ClientsController extends Controller
         $currentUser = $request->user();
         $isAdmin = $currentUser->hasRole('admin');
 
-        // Имя родственника видно всегда, переход — только по праву просмотра
         $withCanView = fn ($q) => $q
             ->select('id', 'name', 'type', 'parent_id')
             ->withExists([
@@ -357,6 +361,7 @@ class ClientsController extends Controller
             'profile.details.type',
             'profile.contacts',
             'managers',
+            'tags',
             'parent' => $withCanView,
             'children' => $withCanView,
         ]);
@@ -375,8 +380,12 @@ class ClientsController extends Controller
                 ->visibleTo($currentUser)
                 ->select('id', 'name')
                 ->get(),
+            'canUpdate' => $currentUser->can('update', $client),
+            'canDelete' => $currentUser->can('delete', $client),
+            'availableTypes' => ClientType::options(),
             'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
                 ->select('id', 'name')->orderBy('name')->get(),
+            'availableUsers' => User::select('id', 'name')->orderBy('name')->get(),
         ]);
     }
 
