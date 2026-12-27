@@ -162,6 +162,11 @@ const removeContact = (index: number) => {
     form.contacts.splice(index, 1);
 };
 
+const guardSelectDismiss = (e: Event) => {
+    const t = e.target as HTMLElement | null;
+    if (t?.closest?.('[data-searchable-panel]')) e.preventDefault();
+};
+
 const filteredDetailTypes = computed(() => {
     return props.availableDetailTypes.filter(
         (t) => t.client_type === form.type || t.client_type === ('both' as ClientDetailTypeScope)
@@ -258,9 +263,12 @@ defineExpose({ openDialog });
 </script>
 
 <template>
-    <Dialog v-model:open="isOpen">
+    <Dialog v-model:open="isOpen" :modal="false">
         <DialogContent
             :trap-focus="false"
+            @pointer-down-outside="guardSelectDismiss"
+            @focus-outside="guardSelectDismiss"
+            @interact-outside="guardSelectDismiss"
             class="sm:max-w-175 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>Редактировать клиента</DialogTitle>

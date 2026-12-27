@@ -140,6 +140,7 @@ onBeforeUnmount(() => {
             <div
                 v-if="isOpen"
                 ref="panelRef"
+                data-searchable-panel
                 class="pointer-events-auto fixed z-100 rounded-md border border-zinc-800 bg-zinc-900 shadow-xl shadow-black/50"
                 :style="{ top: coords.top + 'px', left: coords.left + 'px', width: coords.width + 'px' }"
                 @pointerdown.stop
@@ -148,6 +149,7 @@ onBeforeUnmount(() => {
                 @mouseup.stop
                 @click.stop
                 @focusin.stop
+                @wheel.stop
             >
                 <div class="flex items-center gap-2 border-b border-zinc-800 px-3 py-2">
                     <Search class="h-4 w-4 shrink-0 text-zinc-500" />
