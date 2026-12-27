@@ -341,14 +341,26 @@ class DemoDataSeeder extends Seeder
      */
     private function attachManagers(Client $client, array $managers): void
     {
-        $ownerCount = 1;
-        $observerCount = rand(0, 2);
+        $pool = collect($managers);
 
-        $selectedManagers = $this->faker->randomElements($managers, min($ownerCount + $observerCount, count($managers)));
+        $creator = $pool->random();
+        $client->managers()->attach($creator->id, ['role' => ClientUserRole::CREATOR->value]);
 
-        foreach ($selectedManagers as $index => $manager) {
-            $role = $index < $ownerCount ? ClientUserRole::OWNER->value : ClientUserRole::OBSERVER->value;
-            $client->managers()->attach($manager->id, ['role' => $role]);
+        // Владелец: чаще сам создатель, иначе другой менеджер
+        $owner = $this->faker->boolean(60)
+            ? $creator
+            : $pool->where('id', '!=', $creator->id)->random();
+
+        if ($owner->id !== $creator->id) {
+            $client->managers()->attach($owner->id, ['role' => ClientUserRole::OWNER->value]);
+        }
+
+        // Наблюдатели: 0..3 из оставшихся
+        $remaining = $pool->whereNotIn('id', [$creator->id, $owner->id])->values();
+        $count = min(rand(0, 3), $remaining->count());
+
+        foreach ($remaining->shuffle()->take($count) as $obs) {
+            $client->managers()->attach($obs->id, ['role' => ClientUserRole::OBSERVER->value]);
         }
     }
 

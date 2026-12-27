@@ -12,7 +12,7 @@ enum ClientUserRole: string
     {
         return match ($this) {
             self::CREATOR => 'Создатель',
-            self::OWNER => 'Основной менеджер',
+            self::OWNER => 'Владелец',
             self::OBSERVER => 'Наблюдатель',
         };
     }

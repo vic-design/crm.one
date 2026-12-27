@@ -22,7 +22,7 @@
 ## 🏗 Технологический стек
 | Слой | Технологии |
 | :--- | :--- |
-| **Backend** | PHP 8.3, Laravel 11, MySQL / PostgreSQL |
+| **Backend** | PHP 8.3, Laravel 13, MySQL / PostgreSQL |
 | **Frontend** | Vue 3 (Composition API), Inertia.js, Tailwind CSS, TypeScript |
 | **Инфраструктура** | Docker, Redis, Laravel Horizon, GitHub Actions |
 | **Инструменты** | PHPStorm, Cursor, Laragon (для локальной Windows-разработки) |
