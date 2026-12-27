@@ -6,6 +6,8 @@ import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
+import SearchableSelect from '@/components/ui/SearchableSelect.vue';
+import ObserverManager from '@/components/clients/ObserverManager.vue';
 import clients from '@/routes/clients';
 import { Plus, Trash2 } from 'lucide-vue-next';
 import type {
@@ -124,14 +126,23 @@ const page = usePage();
 const authUserId = computed(() => (page.props as any).auth?.user?.id as number | undefined);
 
 const ownerOptions = computed(() =>
-  props.availableOwners.map((u) => ({
-    id: u.id,
-    label: u.id === authUserId.value ? `Я (${u.name})` : u.name,
-  })),
+    props.availableOwners.map((u) => ({
+        value: Number(u.id),
+        label: Number(u.id) === authUserId.value ? `Я (${u.name})` : u.name,
+    })),
+);
+
+const detailTypeOptions = computed(() => [
+    ...filteredDetailTypes.value.map((t) => ({ value: t.id as number | string, label: t.name })),
+    { value: 'custom' as number | string, label: '+ Свой вариант...' },
+]);
+
+const createExcludeIds = computed(() =>
+    [authUserId.value, form.owner_id].filter((x): x is number => x != null),
 );
 
 const observerOptions = computed(() =>
-  props.availableUsers.filter((u) => u.id !== authUserId.value && u.id !== form.owner_id),
+    props.availableUsers.filter((u) => u.id !== authUserId.value && u.id !== form.owner_id),
 );
 
 defineExpose({ openDialog });
@@ -139,7 +150,9 @@ defineExpose({ openDialog });
 
 <template>
     <Dialog v-model:open="isOpen">
-        <DialogContent class="sm:max-w-175 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
+        <DialogContent
+            :trap-focus="false"
+            class="sm:max-w-175 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>Создать клиента</DialogTitle>
             </DialogHeader>
@@ -209,26 +222,18 @@ defineExpose({ openDialog });
                         <Label for="is_active" class="cursor-pointer">Активный клиент</Label>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <Label for="owner_id">Владелец *</Label>
-                            <select id="owner_id" v-model="form.owner_id"
-                            class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700">
-                            <option :value="null" disabled>Выберите владельца</option>
-                            <option v-for="u in ownerOptions" :key="u.id" :value="u.id">{{ u.label }}</option>
-                            </select>
-                            <InputError :message="form.errors.owner_id" />
-                        </div>
-
-                        <div class="space-y-2">
-                            <Label for="observers">Наблюдатели</Label>
-                            <select id="observers" v-model="form.observers" multiple size="4"
-                            class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700">
-                            <option v-for="u in observerOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
-                            </select>
-                            <InputError :message="form.errors.observers" />
-                        </div>
+                    <div class="space-y-2">
+                        <Label for="owner_id">Владелец *</Label>
+                        <SearchableSelect v-model="form.owner_id" :options="ownerOptions" placeholder="Выберите владельца" />
+                        <InputError :message="form.errors.owner_id" />
                     </div>
+
+                    <div class="space-y-2">
+                        <Label>Наблюдатели</Label>
+                        <ObserverManager v-model="form.observers" :users="availableUsers" :exclude-ids="createExcludeIds" />
+                        <InputError :message="form.errors.observers" />
+                    </div>
+
                 </div>
 
                 <!-- Секция: Контакты -->
@@ -301,20 +306,15 @@ defineExpose({ openDialog });
                             class="space-y-2 p-3 bg-zinc-800/50 rounded-lg border border-zinc-700/50"
                         >
                             <div class="flex gap-2 items-start">
-                                <select
+
+                                <SearchableSelect
                                     v-model="detail.client_detail_type_id"
-                                    class="w-1/3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                                >
-                                    <option :value="null">Выберите тип</option>
-                                    <option
-                                        v-for="type in filteredDetailTypes"
-                                        :key="type.id"
-                                        :value="type.id"
-                                    >
-                                        {{ type.name }}
-                                    </option>
-                                    <option value="custom">+ Свой вариант...</option>
-                                </select>
+                                    :options="detailTypeOptions"
+                                    allow-empty
+                                    empty-label="Выберите тип"
+                                    placeholder="Выберите тип"
+                                    class="w-1/3"
+                                />
 
                                 <Input
                                     v-model="detail.value"

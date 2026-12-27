@@ -7,6 +7,8 @@ import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
+import SearchableSelect from '@/components/ui/SearchableSelect.vue';
+import ObserverManager from '@/components/clients/ObserverManager.vue';
 import clients from '@/routes/clients';
 import { Plus, Trash2, Lock } from 'lucide-vue-next';
 import type {
@@ -30,6 +32,9 @@ const props = defineProps<{
 
 const isOpen = ref(false);
 const currentClient = ref<Client | null>(null);
+const canEditCreator = ref(false);
+const canManageManagers = ref(false);
+const loadedManagers = ref<ClientManagerItem[]>([]);
 
 const form = useForm({
     name: '',
@@ -94,27 +99,29 @@ const openDialog = async (client: Client) => {
 
         form.bio = profile?.bio || '';
         form.details = profile?.details?.length
-        ? profile.details.map((d: any) => ({
-            id: d.id,
-            client_detail_type_id: d.client_detail_type_id,
-            custom_type_name: d.custom_type_name || '',
-            value: d.value,
-            details: d.details || '',
-            }))
-        : [];
+            ? profile.details.map((d: any) => ({
+                id: d.id,
+                client_detail_type_id: d.client_detail_type_id,
+                custom_type_name: d.custom_type_name || '',
+                value: d.value,
+                details: d.details || '',
+                }))
+            : [];
         form.contacts = profile?.contacts?.length
-        ? profile.contacts.map((c: any) => ({
-            type: c.type,
-            value: c.value,
-            description: c.description || '',
-            }))
-        : [createEmptyContact()];
+            ? profile.contacts.map((c: any) => ({
+                type: c.type,
+                value: c.value,
+                description: c.description || '',
+                }))
+            : [createEmptyContact()];
 
         const managers = data.managers as ClientManagerItem[];
+        loadedManagers.value = managers;
+
         const creator = managers.find((m) => m.role === 'creator');
-        form.creator_id = creator?.id ?? null;
-        form.owner_id = data.effective_owner_id;
-        form.observers = managers.filter((m) => m.role === 'observer').map((m) => m.id);
+        form.creator_id = creator ? Number(creator.id) : null;
+        form.owner_id = data.effective_owner_id != null ? Number(data.effective_owner_id) : null;
+        form.observers = managers.filter((m) => m.role === 'observer').map((m) => Number(m.id));
         canManageManagers.value = data.can_manage_managers;
         canEditCreator.value = data.can_edit_creator;
     } catch (e) {
@@ -211,11 +218,40 @@ const getDetailTypeName = (typeId: number | string | null): string | null => {
     return type?.name || null;
 };
 
-const canEditCreator = ref(false);
-const canManageManagers = ref(false);
+const creatorOptions = computed(() => {
+    const list = props.availableUsers.map((u) => ({ value: Number(u.id), label: u.name }));
+    if (form.creator_id !== null && !list.some((u) => u.value === form.creator_id)) {
+        const m = loadedManagers.value.find((x) => Number(x.id) === form.creator_id);
+        list.unshift({ value: form.creator_id, label: m?.name ?? `#${form.creator_id}` });
+    }
+    return list;
+});
+
+const ownerSelectOptions = computed(() => {
+    const list = props.availableOwners.map((u) => ({
+        value: Number(u.id),
+        label: Number(u.id) === authUserId.value ? `Я (${u.name})` : u.name,
+    }));
+    if (form.owner_id !== null && !list.some((u) => u.value === form.owner_id)) {
+        const m = loadedManagers.value.find((x) => Number(x.id) === form.owner_id);
+        list.unshift({ value: form.owner_id, label: m?.name ?? `#${form.owner_id}` });
+    }
+    return list;
+});
+
+const detailTypeOptions = computed(() => [
+    ...filteredDetailTypes.value.map((t) => ({ value: t.id as number | string, label: t.name })),
+    { value: 'custom' as number | string, label: '+ Свой вариант...' },
+]);
 
 const observerOptions = computed(() =>
-  props.availableUsers.filter((u) => u.id !== form.creator_id && u.id !== form.owner_id),
+    props.availableUsers
+        .map((u) => ({ id: Number(u.id), name: u.name }))
+        .filter((u) => u.id !== form.creator_id && u.id !== form.owner_id),
+);
+
+const editExcludeIds = computed(() =>
+    [form.creator_id, form.owner_id].filter((x): x is number => x !== null),
 );
 
 defineExpose({ openDialog });
@@ -223,7 +259,9 @@ defineExpose({ openDialog });
 
 <template>
     <Dialog v-model:open="isOpen">
-        <DialogContent class="sm:max-w-175 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
+        <DialogContent
+            :trap-focus="false"
+            class="sm:max-w-175 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle>Редактировать клиента</DialogTitle>
             </DialogHeader>
@@ -294,30 +332,30 @@ defineExpose({ openDialog });
                         <Label for="is_active" class="cursor-pointer">Активный клиент</Label>
                     </div>
 
-                    <fieldset :disabled="!canManageManagers" class="space-y-4"
+                    <fieldset :disabled="!canManageManagers" class="space-y-4 pt-4 border-t border-zinc-800"
                         :class="{ 'opacity-50 pointer-events-none': !canManageManagers }">
                         <h3 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Менеджеры</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="space-y-2">
-                            <Label>Создатель 🔒</Label>
-                            <select v-model="form.creator_id" :disabled="!canEditCreator" class="...zinc-классы...">
-                                <option v-for="u in availableUsers" :key="u.id" :value="u.id">{{ u.name }}</option>
-                            </select>
+                                <Label class="flex items-center gap-1.5">
+                                    <Lock class="h-3.5 w-3.5 text-zinc-500" /> Создатель
+                                </Label>
+                                <SearchableSelect v-model="form.creator_id" :options="creatorOptions" :disabled="!canEditCreator" placeholder="Нет создателя" />
                             </div>
+
                             <div class="space-y-2">
-                            <Label>Владелец *</Label>
-                            <select v-model="form.owner_id" class="...">
-                                <option v-for="u in ownerOptions" :key="u.id" :value="u.id">{{ u.label }}</option>
-                            </select>
-                            <InputError :message="form.errors.owner_id" />
-                            </div>
-                            <div class="space-y-2">
-                            <Label>Наблюдатели</Label>
-                            <select v-model="form.observers" multiple size="4" class="...">
-                                <option v-for="u in observerOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
-                            </select>
+                                <Label>Владелец *</Label>
+                                <SearchableSelect v-model="form.owner_id" :options="ownerSelectOptions" placeholder="Выберите владельца" />
+                                <InputError :message="form.errors.owner_id" />
                             </div>
                         </div>
+
+                        <div class="space-y-2">
+                            <Label>Наблюдатели</Label>
+                            <ObserverManager v-model="form.observers" :users="availableUsers" :exclude-ids="editExcludeIds" />
+                        </div>
+
                         <InputError :message="serverErrors.managers" />
                     </fieldset>
 
@@ -418,21 +456,15 @@ defineExpose({ openDialog });
                                     <span>{{ getDetailTypeName(detail.client_detail_type_id) || detail.custom_type_name || 'Неизвестный тип' }}</span>
                                 </div>
 
-                                <select
+                                <SearchableSelect
                                     v-else
                                     v-model="detail.client_detail_type_id"
-                                    class="w-1/3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                                >
-                                    <option :value="null">Выберите тип</option>
-                                    <option
-                                        v-for="type in filteredDetailTypes"
-                                        :key="type.id"
-                                        :value="type.id"
-                                    >
-                                        {{ type.name }}
-                                    </option>
-                                    <option value="custom">+ Свой вариант...</option>
-                                </select>
+                                    :options="detailTypeOptions"
+                                    allow-empty
+                                    empty-label="Выберите тип"
+                                    placeholder="Выберите тип"
+                                    class="w-1/3"
+                                />
 
                                 <Input
                                     v-model="detail.value"

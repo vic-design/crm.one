@@ -200,3 +200,17 @@
 [data-radix-popper-content-wrapper] {
     pointer-events: auto !important;
 }
+
+:root {
+    color-scheme: dark;
+}
+
+select option {
+    background-color: #18181b;
+    color: #f4f4f5;
+}
+
+select option:checked {
+    background: #27272a linear-gradient(#27272a, #27272a);
+    color: #fafafa;
+}
