@@ -9,13 +9,17 @@ import { CornerDownRight, Trash2, Reply } from 'lucide-vue-next';
 const props = defineProps<{ comment: ClientComment; clientId: number; depth?: number }>();
 
 const replying = ref(false);
+const confirmingDelete = ref(false);
 const form = useForm({ body: '', parent_id: props.comment.id });
 
 const submit = () => form.post(`/clients/${props.clientId}/comments`, {
     preserveScroll: true,
     onSuccess: () => { form.reset('body'); replying.value = false; },
 });
-const remove = () => router.delete(`/comments/${props.comment.id}`, { preserveScroll: true });
+const remove = () => {
+    router.delete(`/comments/${props.comment.id}`, { preserveScroll: true });
+    confirmingDelete.value = false;
+};
 const fmt = (s: string) => new Date(s).toLocaleString('ru-RU', {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
@@ -36,7 +40,17 @@ const fmt = (s: string) => new Date(s).toLocaleString('ru-RU', {
                     <Button variant="ghost" size="sm" class="h-7 gap-1 text-zinc-400" @click="replying = !replying">
                         <Reply class="h-3.5 w-3.5" /> Ответить
                     </Button>
-                    <Button v-if="comment.can_delete" variant="ghost" size="icon" class="h-7 w-7 text-zinc-500 hover:text-red-500" @click="remove">
+                    <template v-if="confirmingDelete">
+                        <span class="text-xs text-zinc-400">Удалить?</span>
+                        <Button type="button" variant="destructive" size="sm" @click="remove">Да</Button>
+                        <Button type="button" variant="outline" size="sm" @click="confirmingDelete = false">Нет</Button>
+                    </template>
+                    <Button
+                        v-else-if="comment.can_delete"
+                        variant="ghost" size="icon"
+                        class="h-7 w-7 text-zinc-500 hover:text-red-500"
+                        @click="confirmingDelete = true"
+                    >
                         <Trash2 class="h-3.5 w-3.5" />
                     </Button>
                 </div>

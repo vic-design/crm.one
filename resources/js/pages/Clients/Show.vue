@@ -91,6 +91,7 @@ const submitComment = () => commentForm.post(`/clients/${props.client.id}/commen
 const attachForm = useForm({ files: [] as File[] });
 const attachErrors = computed(() => attachForm.errors as Record<string, string | undefined>);
 const fileInput = ref<HTMLInputElement | null>(null);
+const deletingAttachmentId = ref<number | null>(null);
 const onFiles = (e: Event) => {
     const i = e.target as HTMLInputElement;
     attachForm.files = i.files ? Array.from(i.files) : [];
@@ -106,7 +107,10 @@ const submitAttachments = () => {
         },
     });
 };
-const deleteAttachment = (id: number) => router.delete(`/attachments/${id}`, { preserveScroll: true });
+const deleteAttachment = (id: number) => {
+    router.delete(`/attachments/${id}`, { preserveScroll: true });
+    deletingAttachmentId.value = null;
+};
 </script>
 
 <template>
@@ -280,12 +284,21 @@ const deleteAttachment = (id: number) => router.delete(`/attachments/${id}`, { p
                             <div class="text-xs text-zinc-500">{{ fmtSize(a.size) }} · {{ fmtDate(a.created_at) }}</div>
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
-                            <a :href="a.url" :download="a.name" target="_blank" class="rounded p-1.5 text-zinc-500 hover:text-zinc-200">
-                                <Download class="h-4 w-4" />
-                            </a>
-                            <Button v-if="a.can_delete" variant="ghost" size="icon" class="h-8 w-8 text-zinc-500 hover:text-red-500" @click="deleteAttachment(a.id)">
-                                <Trash2 class="h-4 w-4" />
-                            </Button>
+                            <template v-if="deletingAttachmentId === a.id">
+                                <span class="text-xs text-zinc-400">Удалить?</span>
+                                <Button type="button" variant="destructive" size="sm" @click="deleteAttachment(a.id)">Да</Button>
+                                <Button type="button" variant="outline" size="sm" @click="deletingAttachmentId = null">Нет</Button>
+                            </template>
+                            <template v-else>
+                                <a :href="a.url" :download="a.name" target="_blank" class="rounded p-1.5 text-zinc-500 hover:text-zinc-200">
+                                    <Download class="h-4 w-4" />
+                                </a>
+                                <Button v-if="a.can_delete" variant="ghost" size="icon"
+                                    class="h-8 w-8 text-zinc-500 hover:text-red-500"
+                                    @click="deletingAttachmentId = a.id">
+                                    <Trash2 class="h-4 w-4" />
+                                </Button>
+                            </template>
                         </div>
                     </div>
                 </div>
