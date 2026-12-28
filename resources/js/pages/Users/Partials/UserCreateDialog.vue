@@ -9,15 +9,17 @@ import InputError from '@/components/InputError.vue';
 import TagSelector from '@/components/TagSelector.vue';
 import users from '@/routes/management/users';
 import { createEmptyContact } from '@/types/contacts';
-import type { ContactTypeInfo } from '@/types';
+import type { User, ContactTypeInfo, Tag } from '@/types';
 import { Plus, Trash2 } from 'lucide-vue-next';
 
 const props = defineProps<{
     availableRoles: { id: number; name: string }[];
+    availableTags: Tag[];
     availableContactTypes: ContactTypeInfo[];
 }>();
 
 const isOpen = ref(false);
+const deletingContactIndex = ref<number | null>(null);
 
 const form = useForm({
     name: '',
@@ -29,51 +31,35 @@ const form = useForm({
     contacts: [] as { type: string; value: string; description: string }[],
 });
 
-const avatarPreview = computed(() => {
-    return form.avatar ? URL.createObjectURL(form.avatar) : null;
-});
+const avatarPreview = computed(() => form.avatar ? URL.createObjectURL(form.avatar) : null);
 
 const openDialog = () => {
     form.reset();
     form.clearErrors();
     form.contacts = [createEmptyContact()];
+    deletingContactIndex.value = null;
     isOpen.value = true;
 };
 
 const handleFileChange = (event: Event) => {
     const target = event.target as HTMLInputElement;
-    if (target.files && target.files[0]) {
-        form.avatar = target.files[0];
-    }
+    if (target.files && target.files[0]) form.avatar = target.files[0];
 };
 
-const addContact = () => {
-    form.contacts.push(createEmptyContact());
-};
-
-const removeContact = (index: number) => {
-    form.contacts.splice(index, 1);
-};
-
-const getContactTypeInfo = (value: string): ContactTypeInfo | undefined => {
-    return props.availableContactTypes.find((t) => t.value === value);
-};
+const addContact = () => { form.contacts.push(createEmptyContact()); };
+const removeContact = (index: number) => { form.contacts.splice(index, 1); };
+const getContactTypeInfo = (value: string): ContactTypeInfo | undefined =>
+    props.availableContactTypes.find((t) => t.value === value);
 
 const submit = () => {
     form.transform((data) => ({
         ...data,
         contacts: data.contacts
             .filter((c) => c.value.trim() !== '')
-            .map((c) => ({
-                ...c,
-                description: c.description || null,
-            })),
+            .map((c) => ({ ...c, description: c.description || null })),
     })).post(users.store().url, {
         forceFormData: true,
-        onSuccess: () => {
-            isOpen.value = false;
-            form.reset();
-        },
+        onSuccess: () => { isOpen.value = false; form.reset(); },
     });
 };
 
@@ -87,7 +73,6 @@ defineExpose({ openDialog });
                 <DialogTitle>Создать пользователя</DialogTitle>
             </DialogHeader>
             <form @submit.prevent="submit" class="space-y-4 py-4">
-                <!-- Основное -->
                 <div class="space-y-4">
                     <h3 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Основное</h3>
                     <div class="space-y-2">
@@ -115,7 +100,6 @@ defineExpose({ openDialog });
                     </div>
                 </div>
 
-                <!-- Контакты -->
                 <div class="space-y-4 pt-4 border-t border-zinc-800">
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Контакты</h3>
@@ -127,45 +111,30 @@ defineExpose({ openDialog });
                     <div class="space-y-3">
                         <div v-for="(contact, index) in form.contacts" :key="index" class="space-y-2">
                             <div class="flex gap-2 items-start">
-                                <select
-                                    v-model="contact.type"
-                                    class="w-1/3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                                >
-                                    <option v-for="type in availableContactTypes" :key="type.value" :value="type.value">
-                                        {{ type.label }}
-                                    </option>
+                                <select v-model="contact.type" class="w-1/3 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700">
+                                    <option v-for="type in availableContactTypes" :key="type.value" :value="type.value">{{ type.label }}</option>
                                 </select>
-                                <Input
-                                    v-model="contact.value"
-                                    :placeholder="getContactTypeInfo(contact.type)?.placeholder || 'Значение'"
-                                    class="flex-1"
-                                />
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    class="text-zinc-500 hover:text-red-500"
-                                    @click="removeContact(index)"
-                                >
+                                <Input v-model="contact.value" :placeholder="getContactTypeInfo(contact.type)?.placeholder || 'Значение'" class="flex-1" />
+                                <Button v-if="deletingContactIndex !== index" type="button" variant="ghost" size="icon" class="text-zinc-500 hover:text-red-500" @click="deletingContactIndex = index">
                                     <Trash2 class="h-4 w-4" />
                                 </Button>
+                                <div v-else class="flex items-center gap-2 ml-auto">
+                                    <span class="text-xs text-zinc-400">Удалить?</span>
+                                    <Button type="button" variant="destructive" size="sm" @click="removeContact(index); deletingContactIndex = null">Да</Button>
+                                    <Button type="button" variant="outline" size="sm" @click="deletingContactIndex = null">Нет</Button>
+                                </div>
                             </div>
                             <div class="ml-[33.33%]">
-                                <Input
-                                    v-model="contact.description"
+                                <Input v-model="contact.description"
                                     :placeholder="getContactTypeInfo(contact.type)?.needsDescription ? 'Обязательно: LinkedIn, рабочий и т.д.' : 'Комментарий (необязательно)'"
                                     class="text-xs"
-                                    :class="{
-                                        'border-yellow-600 focus:ring-yellow-600': getContactTypeInfo(contact.type)?.needsDescription && !contact.description
-                                    }"
-                                />
+                                    :class="{ 'border-yellow-600 focus:ring-yellow-600': getContactTypeInfo(contact.type)?.needsDescription && !contact.description }" />
                                 <InputError :message="form.errors[`contacts.${index}.description`]" />
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Роли и Теги -->
                 <div class="space-y-4 pt-4 border-t border-zinc-800">
                     <div class="space-y-2" v-if="availableRoles.length > 0">
                         <Label>Роли</Label>
@@ -180,31 +149,24 @@ defineExpose({ openDialog });
 
                     <div class="space-y-2">
                         <Label>Теги</Label>
-                        <TagSelector v-model="form.tags" />
+                        <TagSelector v-model="form.tags" :options="availableTags" />
                         <InputError :message="form.errors.tags" />
                     </div>
                 </div>
 
-                <!-- Био -->
                 <div class="space-y-2 pt-4 border-t border-zinc-800">
-                    <Label for="bio">Био / Примечание</Label>
-                    <textarea
-                        id="bio"
-                        v-model="form.bio"
-                        rows="3"
+                    <Label for="bio">Описание</Label>
+                    <textarea id="bio" v-model="form.bio" rows="3"
                         class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                        placeholder="Введите дополнительную информацию..."
-                    ></textarea>
+                        placeholder="Описание пользователя..."></textarea>
                     <InputError :message="form.errors.bio" />
                 </div>
 
-                <p class="text-xs text-zinc-500 mt-2">Все поля, отмеченные звёздочкой, обязательны для заполнения.</p>
+                <p class="text-xs text-zinc-500 mt-2">Пароль будет сгенерирован автоматически и показан после создания.</p>
 
                 <DialogFooter class="pt-4 border-t border-zinc-800 justify-between sm:justify-between">
                     <Button type="button" variant="outline" @click="isOpen = false">Отмена</Button>
-                    <Button type="submit" :disabled="form.processing">
-                        {{ form.processing ? 'Создание...' : 'Создать' }}
-                    </Button>
+                    <Button type="submit" :disabled="form.processing">{{ form.processing ? 'Создание...' : 'Создать' }}</Button>
                 </DialogFooter>
             </form>
         </DialogContent>

@@ -47,7 +47,6 @@ class UsersController extends Controller
             ->with([
                 'roles:id,name',
                 'tags:id,name,color',
-                'profile.contacts'
             ])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
@@ -245,6 +244,12 @@ class UsersController extends Controller
         return Inertia::render('Users/Show', [
             'user' => $user,
             'availableContactTypes' => ContactType::all(),
+            'availableRoles' => Role::select('id', 'name')->get(),
+            'availableTags' => Tag::select('id', 'name', 'color')->get(),
+            'canUpdate' => Auth::user()->can('edit users'),
+            'canDelete' => Auth::user()->can('delete users')
+                && $user->id !== Auth::id()
+                && !$user->hasRole('admin'),
         ]);
     }
 }

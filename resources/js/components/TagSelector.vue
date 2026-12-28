@@ -1,75 +1,47 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import axios from 'axios';
+import { ref, computed } from 'vue';
 import type { Tag } from '@/types';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import Button from '@/components/ui/button/Button.vue';
 import { X, Plus, Check } from 'lucide-vue-next';
 
 const props = defineProps<{
     modelValue: number[];
+    options: Tag[];
 }>();
 
-const emit = defineEmits<{
-    (e: 'update:modelValue', value: number[]): void;
-}>();
+const emit = defineEmits<{ (e: 'update:modelValue', value: number[]): void }>();
 
-const allTags = ref<Tag[]>([]);
 const search = ref('');
 
-onMounted(async () => {
-    const response = await axios.get('/api/tags');
-    allTags.value = response.data;
-});
-
 const filteredTags = computed(() => {
-    if (!search.value) return allTags.value;
-    return allTags.value.filter(tag =>
-        tag.name.toLowerCase().includes(search.value.toLowerCase())
-    );
+    if (!search.value) return props.options;
+    return props.options.filter((t) => t.name.toLowerCase().includes(search.value.toLowerCase()));
 });
 
 const toggleTag = (tagId: number) => {
     const current = [...props.modelValue];
-    const index = current.indexOf(tagId);
-
-    if (index === -1) {
-        current.push(tagId);
-    } else {
-        current.splice(index, 1);
-    }
-
+    const i = current.indexOf(tagId);
+    i === -1 ? current.push(tagId) : current.splice(i, 1);
     emit('update:modelValue', current);
 };
 
 const isSelected = (tagId: number) => props.modelValue.includes(tagId);
-
-const removeTag = (tagId: number) => {
-    const current = props.modelValue.filter(id => id !== tagId);
-    emit('update:modelValue', current);
-};
-
-const selectedTags = computed(() => {
-    return allTags.value.filter(tag => props.modelValue.includes(tag.id));
-});
+const removeTag = (tagId: number) => emit('update:modelValue', props.modelValue.filter((id) => id !== tagId));
+const selectedTags = computed(() => props.options.filter((t) => props.modelValue.includes(t.id)));
 </script>
 
 <template>
     <div class="space-y-2">
-        <!-- Выбранные теги -->
         <div class="flex flex-wrap gap-2" v-if="selectedTags.length > 0">
             <div
                 v-for="tag in selectedTags"
                 :key="tag.id"
                 class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border"
                 :style="{
-                    backgroundColor: tag.color + '20',
-                    borderColor: tag.color + '50',
-                    color: tag.color
+                    backgroundColor: (tag.color || '#3f3f46') + '20',
+                    borderColor: (tag.color || '#3f3f46') + '50',
+                    color: tag.color || '#d4d4d8',
                 }"
             >
                 {{ tag.name }}
@@ -82,17 +54,11 @@ const selectedTags = computed(() => {
         <DropdownMenu>
             <DropdownMenuTrigger as-child>
                 <Button type="button" variant="outline" size="sm" class="gap-2">
-                    <Plus class="h-4 w-4" />
-                    Добавить теги
+                    <Plus class="h-4 w-4" /> Добавить теги
                 </Button>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent
-                class="w-64 bg-zinc-950 border-zinc-800"
-                align="start"
-                @select.prevent
-            >
-                <!-- Поиск -->
+            <DropdownMenuContent class="w-64 bg-zinc-950 border-zinc-800" align="start" @select.prevent>
                 <div class="p-2">
                     <input
                         v-model="search"
@@ -104,7 +70,6 @@ const selectedTags = computed(() => {
                     />
                 </div>
 
-                <!-- Список тегов -->
                 <div class="max-h-60 overflow-y-auto px-1 pb-1">
                     <div
                         v-for="tag in filteredTags"
@@ -118,7 +83,7 @@ const selectedTags = computed(() => {
                         >
                             <Check v-if="isSelected(tag.id)" class="h-3 w-3 text-white" />
                         </div>
-                        <div class="w-3 h-3 rounded" :style="{ backgroundColor: tag.color }"></div>
+                        <div class="w-3 h-3 rounded" :style="{ backgroundColor: tag.color || '#3f3f46' }"></div>
                         <span class="text-zinc-300">{{ tag.name }}</span>
                     </div>
 
