@@ -47,6 +47,9 @@ class ClientUpdateRequest extends FormRequest
             'managers.*.role' => ['required', 'in:' . implode(',', ClientUserRole::values())],
 
             'avatar' => ['nullable', 'image', 'max:2048'],
+
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
         ];
     }
 

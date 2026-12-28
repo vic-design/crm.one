@@ -1,4 +1,5 @@
 import type { Contact } from './contacts';
+import { Tag } from './tags';
 
 /**
  * Тип клиента (соответствует App\Enums\ClientType)
@@ -97,10 +98,7 @@ export interface Client {
     parent?: ClientRelative | null;
     children?: ClientRelative[];
     managers?: ClientManager[];
-    tags?: {
-        id: number;
-        name: string
-    }[];
+    tags?: Tag[];
 }
 
 /**
@@ -147,6 +145,7 @@ export interface ClientEditData {
     effective_owner_id: number | null;
     can_manage_managers: boolean;
     can_edit_creator: boolean;
+    tag_ids: number[];
 }
 
 export interface ClientComment {

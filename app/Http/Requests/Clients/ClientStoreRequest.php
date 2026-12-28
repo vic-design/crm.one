@@ -44,6 +44,9 @@ class ClientStoreRequest extends FormRequest
             'contacts.*.description' => ['nullable', 'string', 'max:255'],
 
             'avatar' => ['nullable', 'image', 'max:2048'],
+
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
         ];
     }
 

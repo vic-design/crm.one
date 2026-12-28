@@ -16,12 +16,14 @@ import type {
     ContactTypeInfo,
     ClientComment,
     ClientAttachment,
+    Tag,
 } from '@/types';
 import {
     ArrowLeft, Pencil, Trash2, Building2, Briefcase, Users, Crown, Calendar,
     CheckCircle2, XCircle, Phone, Lock, Tag as TagIcon, MessageSquare,
     Paperclip, Upload, Download, StickyNote,
 } from 'lucide-vue-next';
+import TagLink from '@/components/TagLink.vue';
 
 const props = defineProps<{
     client: Client;
@@ -31,6 +33,7 @@ const props = defineProps<{
     availableCompanies: { id: number; name: string }[];
     availableOwners: { id: number; name: string }[];
     availableUsers: { id: number; name: string }[];
+    availableTags: Tag[];
     canUpdate: boolean;
     canDelete: boolean;
     comments: ClientComment[];
@@ -334,6 +337,7 @@ const deleteAttachment = (id: number) => {
             :available-companies="availableCompanies"
             :available-owners="availableOwners"
             :available-users="availableUsers"
+            :available-tags="availableTags"
         />
         <ClientDeleteDialog ref="deleteRef" />
     </AppLayout>

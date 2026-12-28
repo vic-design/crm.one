@@ -10,6 +10,7 @@ import type {
     ClientType,
     ClientDetailType,
     ContactTypeInfo,
+    Tag,
 } from '@/types';
 import clients from '@/routes/clients';
 import Input from '@/components/ui/input/Input.vue';
@@ -42,6 +43,7 @@ import Pagination from '@/components/pagination/Index.vue';
 import ClientCreateDialog from './Partials/ClientCreateDialog.vue';
 import ClientEditDialog from './Partials/ClientEditDialog.vue';
 import ClientDeleteDialog from './Partials/ClientDeleteDialog.vue';
+import TagLink from '@/components/TagLink.vue';
 
 const props = defineProps<{
     clientList: ClientListResponse;
@@ -54,6 +56,7 @@ const props = defineProps<{
     perPageOptions?: number[];
     availableOwners: { id: number; name: string }[];
     availableUsers: { id: number; name: string }[];
+    availableTags: Tag[];
 }>();
 
 const { can } = usePermission();
@@ -205,6 +208,7 @@ const getPageNumber = (index: number) => {
                         <TableHead>Тип</TableHead>
                         <TableHead>Компания</TableHead>
                         <TableHead>Менеджеры</TableHead>
+                        <TableHead>Теги</TableHead>
                         <TableHead class="text-right w-30">Действия</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -261,6 +265,12 @@ const getPageNumber = (index: number) => {
                                 </span>
                             </div>
                         </TableCell>
+                        <TableCell>
+                            <div class="flex flex-wrap gap-1">
+                                <TagLink v-for="tag in client.tags" :key="tag.id" :tag="tag" />
+                                <span v-if="!client.tags?.length" class="text-xs italic text-zinc-500">Нет тегов</span>
+                            </div>
+                        </TableCell>
                         <TableCell class="text-right whitespace-nowrap space-x-2">
                             <Button
                                 v-if="can('edit clients')"
@@ -310,6 +320,7 @@ const getPageNumber = (index: number) => {
                 :available-contact-types="availableContactTypes"
                 :available-companies="availableCompanies"
                 :available-owners="availableOwners" :available-users="availableManagers"
+                :available-tags="availableTags"
             />
             <ClientEditDialog
                 ref="editDialogRef"
@@ -318,6 +329,7 @@ const getPageNumber = (index: number) => {
                 :available-contact-types="availableContactTypes"
                 :available-companies="availableCompanies"
                 :available-owners="availableOwners" :available-users="availableManagers"
+                :available-tags="availableTags"
             />
             <ClientDeleteDialog ref="deleteDialogRef" />
         </div>

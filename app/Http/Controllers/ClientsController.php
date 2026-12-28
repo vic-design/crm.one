@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Models\ClientDetailType;
 use App\Models\ClientProfile;
 use App\Models\ClientProfileDetail;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -57,6 +58,7 @@ class ClientsController extends Controller
                         'managers as can_view' => fn ($m) => $m->where('user_id', $currentUser->id),
                     ]),
                 'managers',
+                'tags',
             ])
             ->when($search, fn ($query, $search) => $query->where('name', 'like', "%{$search}%"))
             ->when($type, fn ($query, $type) => $query->where('type', $type))
@@ -86,6 +88,7 @@ class ClientsController extends Controller
                 ->get(),
             'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
                 ->select('id', 'name')->orderBy('name')->get(),
+            'availableTags' => Tag::select('id', 'name', 'color')->get(),
             'filters' => [
                 'search' => $search,
                 'type' => $type,
@@ -149,7 +152,7 @@ class ClientsController extends Controller
                 'bio' => $validated['bio'] ?? null,
             ]);
 
-            if (!empty($validated['details'])) {
+            if (array_key_exists('details', $validated)) {
                 foreach ($validated['details'] as $detailData) {
                     if (empty($detailData['client_detail_type_id']) && !empty($detailData['custom_type_name'])) {
                         $type = ClientDetailType::firstOrCreate(
@@ -172,8 +175,11 @@ class ClientsController extends Controller
                 }
             }
 
-            if (!empty($validated['contacts'])) {
-                $profile->syncContacts($validated['contacts']);
+            if (array_key_exists('contacts', $validated)) {
+                $profile->syncContacts($validated['contacts'] ?? []);
+            }
+            if (array_key_exists('tags', $validated)) {
+                $client->syncTags($validated['tags'] ?? []);
             }
 
             return $client;
@@ -217,7 +223,7 @@ class ClientsController extends Controller
                 ]);
             }
 
-            if (!empty($validated['details'])) {
+            if (array_key_exists('details', $validated)) {
                 $existingDetailIds = collect($validated['details'])->pluck('id')->filter();
                 $client->profile->details()
                     ->whereNotIn('id', $existingDetailIds)
@@ -259,14 +265,18 @@ class ClientsController extends Controller
                 $client->profile->details()->delete();
             }
 
-            if (!empty($validated['contacts'])) {
-                $client->profile->syncContacts($validated['contacts']);
+            if (array_key_exists('contacts', $validated)) {
+                $client->profile->syncContacts($validated['contacts'] ?? []);
             } else {
                 $client->profile->contacts()->delete();
             }
 
             if (array_key_exists('managers', $validated) && is_array($validated['managers'])) {
                 $this->syncManagers($client, $validated['managers'], $currentUser);
+            }
+
+            if (array_key_exists('tags', $validated)) {
+                $client->syncTags($validated['tags'] ?? []);
             }
         });
 
@@ -390,6 +400,7 @@ class ClientsController extends Controller
             'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
                 ->select('id', 'name')->orderBy('name')->get(),
             'availableUsers' => User::select('id', 'name')->orderBy('name')->get(),
+            'availableTags' => Tag::select('id', 'name', 'color')->get(),
             'canUpdate' => $currentUser->can('update', $client),
             'canDelete' => $currentUser->can('delete', $client),
             'comments' => $build(0),
@@ -433,6 +444,7 @@ class ClientsController extends Controller
             'effective_owner_id' => $owner?->id,
             'can_manage_managers' => $currentUser->hasRole('admin') || $client->isManagedBy($currentUser),
             'can_edit_creator' => $currentUser->hasRole('admin'),
+            'tag_ids' => $client->tags->pluck('id'),
         ]);
     }
 }
