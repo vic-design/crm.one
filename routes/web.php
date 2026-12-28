@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ClientAttachmentsController;
+use App\Http\Controllers\ClientCommentsController;
 use App\Http\Controllers\ClientDetailTypesController;
 use App\Http\Controllers\ClientsController;
 use App\Http\Controllers\RolesController;
@@ -30,16 +32,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::resource('tags', TagsController::class)->except(['create', 'edit']);
-    Route::resource('clients', ClientsController::class)->except(['create', 'edit']);
 
-    Route::prefix('api')->group(function() {
+    Route::resource('clients', ClientsController::class)->except(['create', 'edit']);
+    Route::post('clients/{client}/comments', [ClientCommentsController::class, 'store'])->name('clients.comments.store');
+    Route::post('clients/{client}/attachments', [ClientAttachmentsController::class, 'store'])->name('clients.attachments.store');
+    Route::delete('comments/{comment}', [ClientCommentsController::class, 'destroy'])->name('clients.comments.destroy');
+    Route::delete('attachments/{media}', [ClientAttachmentsController::class, 'destroy'])->name('clients.attachments.destroy');
+
+    Route::prefix('api')->group(function () {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');
         Route::get('/roles', [RolesController::class, 'all'])->name('roles.all');
         Route::get('clients/{client}/edit-data', [ClientsController::class, 'editData'])
             ->name('clients.edit-data')
             ->middleware('can:view,client');
     });
-
 });
 
 require __DIR__.'/settings.php';

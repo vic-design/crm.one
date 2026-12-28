@@ -102,11 +102,20 @@ class Client extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<ClientComment>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ClientComment::class);
+    }
+
+    /**
      * @return void
      */
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('avatars')->singleFile();
+        $this->addMediaCollection('attachments');
     }
 
     /**

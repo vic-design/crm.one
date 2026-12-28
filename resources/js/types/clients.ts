@@ -148,3 +148,23 @@ export interface ClientEditData {
     can_manage_managers: boolean;
     can_edit_creator: boolean;
 }
+
+export interface ClientComment {
+    id: number;
+    body: string;
+    created_at: string;
+    author: { id: number; name: string };
+    can_delete: boolean;
+    reply_to_name: string | null;
+    replies: ClientComment[];
+}
+
+export interface ClientAttachment {
+    id: number;
+    name: string;
+    size: number;
+    mime: string | null;
+    url: string;
+    created_at: string;
+    can_delete: boolean;
+}

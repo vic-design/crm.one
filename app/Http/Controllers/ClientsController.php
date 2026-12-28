@@ -350,20 +350,15 @@ class ClientsController extends Controller
 
         $currentUser = $request->user();
         $isAdmin = $currentUser->hasRole('admin');
+        $canManage = $isAdmin || $client->isManagedBy($currentUser);
 
         $withCanView = fn ($q) => $q
             ->select('id', 'name', 'type', 'parent_id')
-            ->withExists([
-                'managers as can_view' => fn ($m) => $m->where('user_id', $currentUser->id),
-            ]);
+            ->withExists(['managers as can_view' => fn ($m) => $m->where('user_id', $currentUser->id)]);
 
         $client->load([
-            'profile.details.type',
-            'profile.contacts',
-            'managers',
-            'tags',
-            'parent' => $withCanView,
-            'children' => $withCanView,
+            'profile.details.type', 'profile.contacts', 'managers', 'tags', 'media',
+            'parent' => $withCanView, 'children' => $withCanView,
         ]);
 
         if ($isAdmin) {
@@ -371,21 +366,37 @@ class ClientsController extends Controller
             $client->children->each->setAttribute('can_view', true);
         }
 
+        $all = $client->comments()->with(['user', 'parent.user'])->oldest()->get();
+        $byParent = $all->groupBy(fn ($c) => $c->parent_id ?? 0);
+        $build = function (int $parentId) use (&$build, $byParent, $isAdmin, $currentUser) {
+            return ($byParent[$parentId] ?? collect())->map(fn ($c) => [
+                'id' => $c->id,
+                'body' => $c->body,
+                'created_at' => $c->created_at,
+                'author' => ['id' => $c->user->id, 'name' => $c->user->name],
+                'can_delete' => $isAdmin || $c->user_id === $currentUser->id,
+                'reply_to_name' => $c->parent?->user?->name,
+                'replies' => $build($c->id),
+            ])->values();
+        };
+
         return Inertia::render('Clients/Show', [
             'client' => $client,
+            'availableTypes' => ClientType::options(),
             'availableContactTypes' => ContactType::all(),
             'availableDetailTypes' => ClientDetailType::all(),
-            'availableCompanies' => Client::where('type', ClientType::LEGAL)
-                ->where('id', '!=', $client->id)
-                ->visibleTo($currentUser)
-                ->select('id', 'name')
-                ->get(),
-            'canUpdate' => $currentUser->can('update', $client),
-            'canDelete' => $currentUser->can('delete', $client),
-            'availableTypes' => ClientType::options(),
+            'availableCompanies' => Client::where('type', ClientType::LEGAL)->where('id', '!=', $client->id)
+                ->visibleTo($currentUser)->select('id', 'name')->get(),
             'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
                 ->select('id', 'name')->orderBy('name')->get(),
             'availableUsers' => User::select('id', 'name')->orderBy('name')->get(),
+            'canUpdate' => $currentUser->can('update', $client),
+            'canDelete' => $currentUser->can('delete', $client),
+            'comments' => $build(0),
+            'attachments' => $client->getMedia('attachments')->map(fn ($m) => [
+                'id' => $m->id, 'name' => $m->file_name, 'size' => $m->size, 'mime' => $m->mime_type,
+                'url' => $m->getUrl(), 'created_at' => $m->created_at, 'can_delete' => $canManage,
+            ])->values(),
         ]);
     }
 

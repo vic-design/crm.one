@@ -363,14 +363,10 @@ defineExpose({ openDialog });
 
                 <!-- Секция: Описание -->
                 <div class="space-y-2 pt-4 border-t border-zinc-800">
-                    <Label for="bio">Комментарий / Примечание</Label>
-                    <textarea
-                        id="bio"
-                        v-model="form.bio"
-                        rows="3"
+                    <Label for="bio">Описание</Label>
+                    <textarea id="bio" v-model="form.bio" rows="3"
                         class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                        placeholder="Введите дополнительную информацию..."
-                    ></textarea>
+                        placeholder="Описание клиента..."></textarea>
                     <InputError :message="form.errors.bio" />
                 </div>
 
