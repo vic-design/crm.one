@@ -170,10 +170,9 @@ const deleteAttachment = (id: number) => {
                             </div>
                         </div>
                         <div v-if="tags.length" class="flex flex-wrap gap-1.5">
-                            <span v-for="tag in tags" :key="tag.id"
-                                class="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
-                                <TagIcon class="h-3 w-3" /> {{ tag.name }}
-                            </span>
+                            <TagLink v-for="tag in tags" :key="tag.id" :tag="tag">
+                                <TagIcon class="h-3 w-3" />
+                            </TagLink>
                         </div>
                     </div>
                 </div>

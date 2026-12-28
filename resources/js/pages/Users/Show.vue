@@ -12,6 +12,7 @@ import type { User, ContactTypeInfo, Tag } from '@/types';
 import {
     ArrowLeft, Pencil, Trash2, Mail, Calendar, Phone, StickyNote, Tag as TagIcon, ShieldCheck,
 } from 'lucide-vue-next';
+import TagLink from '@/components/TagLink.vue';
 
 const props = defineProps<{
     user: User;
@@ -86,15 +87,9 @@ const fmtDate = (s?: string | null) =>
                             <div class="flex items-center gap-2"><Calendar class="h-4 w-4 text-zinc-500" /> Создан {{ fmtDate(user.created_at) }}</div>
                         </div>
                         <div v-if="tags.length" class="flex flex-wrap gap-1.5">
-                            <span v-for="tag in tags" :key="tag.id"
-                                class="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium"
-                                :style="{
-                                    backgroundColor: (tag.color || '#3f3f46') + '20',
-                                    borderColor: (tag.color || '#3f3f46') + '50',
-                                    color: tag.color || '#d4d4d8',
-                                }">
-                                <TagIcon class="h-3 w-3" /> {{ tag.name }}
-                            </span>
+                            <TagLink v-for="tag in tags" :key="tag.id" :tag="tag">
+                                <TagIcon class="h-3 w-3" />
+                            </TagLink>
                         </div>
                     </div>
                 </div>

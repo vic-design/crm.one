@@ -17,6 +17,7 @@ import UserCreateDialog from './Partials/UserCreateDialog.vue';
 import UserEditDialog from './Partials/UserEditDialog.vue';
 import UserDeleteDialog from './Partials/UserDeleteDialog.vue';
 import Pagination from '@/components/pagination/Index.vue';
+import TagLink from '@/components/TagLink.vue';
 
 const props = defineProps<{
     userList: UserListResponse;
@@ -138,15 +139,7 @@ const getPageNumber = (index: number) =>
                         </TableCell>
                         <TableCell>
                             <div class="flex flex-wrap gap-1">
-                                <span v-for="tag in user.tags" :key="tag.id"
-                                    class="inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium"
-                                    :style="{
-                                        backgroundColor: tag.color ? tag.color + '20' : '#3f3f46',
-                                        color: tag.color || '#d4d4d8',
-                                        borderColor: tag.color ? tag.color + '50' : '#52525b',
-                                    }">
-                                    {{ tag.name }}
-                                </span>
+                                <TagLink v-for="tag in user.tags" :key="tag.id" :tag="tag" />
                                 <span v-if="!user.tags || user.tags.length === 0" class="text-xs italic text-zinc-500">Нет тегов</span>
                             </div>
                         </TableCell>

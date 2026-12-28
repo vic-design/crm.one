@@ -8,6 +8,7 @@ use App\Http\Controllers\ClientsController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\TagsController;
 use App\Http\Controllers\UsersController;
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -18,18 +19,20 @@ Route::inertia('/', 'Welcome', [
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 
-    Route::prefix('management')->name('management.')->group(function () {
-        Route::resource('users', UsersController::class)->except(['create', 'edit']);
-        Route::resource('roles', RolesController::class)->except(['create', 'edit', 'show']);
-        Route::prefix('roles')->name('roles.')->group(function () {
-            Route::post('attach', [RolesController::class, 'attach'])->name('attach');
-            Route::post('detach', [RolesController::class, 'detach'])->name('detach');
+    Route::prefix('management')->name('management.')
+        ->middleware(EnsureUserIsAdmin::class)
+        ->group(function () {
+            Route::resource('users', UsersController::class)->except(['create', 'edit']);
+            Route::resource('roles', RolesController::class)->except(['create', 'edit', 'show']);
+            Route::prefix('roles')->name('roles.')->group(function () {
+                Route::post('attach', [RolesController::class, 'attach'])->name('attach');
+                Route::post('detach', [RolesController::class, 'detach'])->name('detach');
+            });
+            Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
+            Route::get('activity-log/export/{format}', [ActivityLogController::class, 'export'])->name('activity-log.export');
+            Route::resource('client-detail-types', ClientDetailTypesController::class)
+                ->middleware('can:manage client detail types');
         });
-        Route::get('activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
-        Route::get('activity-log/export/{format}', [ActivityLogController::class, 'export'])->name('activity-log.export');
-        Route::resource('client-detail-types', ClientDetailTypesController::class)
-            ->middleware('can:manage client detail types');
-    });
 
     Route::resource('tags', TagsController::class)->except(['create', 'edit']);
 
