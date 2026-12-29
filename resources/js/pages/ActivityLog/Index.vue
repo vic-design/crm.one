@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, DateRange } from '@/types';
+import type { ActivityLogEntry, ActivityLogListResponse, ActivityLogFilters, ActivityLogChange } from '@/types/activity-log';
 import Button from '@/components/ui/button/Button.vue';
 import DateRangeFilter from '@/components/filters/DateRangeFilter.vue';
 import LogTypeFilter from '@/components/filters/LogTypeFilter.vue';
@@ -14,24 +15,15 @@ import LogDetailDialog from './Partials/LogDetailDialog.vue';
 import Pagination from '@/components/pagination/Index.vue';
 
 const props = defineProps<{
-    logs: {
-        data: any[];
-        links: any[];
-        current_page: number;
-        last_page: number;
-        per_page: number;
-        total: number;
-        prev_page_url: string | null;
-        next_page_url: string | null;
-    };
-    selectedLog: any;
-    filters?: { from: string | null; to: string | null; type: string | null; per_page?: number };
+    logs: ActivityLogListResponse;
+    selectedLog: ActivityLogEntry | null;
+    filters?: ActivityLogFilters;
     availableTypes: string[];
     perPageOptions?: number[];
 }>();
 
 const breadCrumbs: BreadcrumbItem[] = [
-    { title: 'Журнал действий', href: '#' }
+    { title: 'Журнал действий', href: '#' },
 ];
 
 const isDialogOpen = ref(false);
@@ -39,17 +31,22 @@ const dateRange = ref<DateRange>({ from: props.filters?.from ?? '', to: props.fi
 const logType = ref<string>(props.filters?.type ?? '');
 const currentPerPage = ref(props.filters?.per_page || 20);
 
+// getLogChanges один раз на строку, а не на каждый v-if/v-for
+const rows = computed<{ log: ActivityLogEntry; changes: ActivityLogChange[] }[]>(() =>
+    props.logs.data.map((log) => ({ log, changes: getLogChanges(log) })));
+
 const updateUrl = () => {
     const url = new URL(window.location.href);
     if (dateRange.value.from) url.searchParams.set('from', dateRange.value.from); else url.searchParams.delete('from');
     if (dateRange.value.to) url.searchParams.set('to', dateRange.value.to); else url.searchParams.delete('to');
     if (logType.value) url.searchParams.set('type', logType.value); else url.searchParams.delete('type');
     url.searchParams.delete('page');
-
     router.get(url.pathname + url.search, {}, { preserveState: true, preserveScroll: true, replace: true });
 };
 
-watch(dateRange, updateUrl, { deep: true });
+// debounce, чтобы не слать запрос на каждый ввод даты
+let dateTimer: ReturnType<typeof setTimeout>;
+watch(dateRange, () => { clearTimeout(dateTimer); dateTimer = setTimeout(updateUrl, 350); }, { deep: true });
 watch(logType, updateUrl);
 
 watch(currentPerPage, (newVal) => {
@@ -60,9 +57,7 @@ watch(currentPerPage, (newVal) => {
 });
 
 watch(() => props.filters?.per_page, (newVal) => {
-    if (newVal && newVal !== currentPerPage.value) {
-        currentPerPage.value = newVal;
-    }
+    if (newVal && newVal !== currentPerPage.value) currentPerPage.value = newVal;
 });
 
 const goBack = () => {
@@ -82,25 +77,20 @@ const closeLogDetail = () => {
     router.get(url.pathname + url.search, {}, { preserveState: true, preserveScroll: true });
 };
 
-watch(() => props.selectedLog, (newLog) => {
-    isDialogOpen.value = !!newLog;
-}, { immediate: true });
+watch(() => props.selectedLog, (newLog) => { isDialogOpen.value = !!newLog; }, { immediate: true });
 </script>
 
 <template>
     <Head title="Журнал действий" />
     <AppLayout :breadcrumbs="breadCrumbs">
-        <div class="p-6 space-y-6">
-            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="space-y-6 p-6">
+            <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex items-center gap-4">
-                    <Button variant="outline" size="icon" @click="goBack">
-                        <ArrowLeft class="h-4 w-4" />
-                    </Button>
+                    <Button variant="outline" size="icon" @click="goBack"><ArrowLeft class="h-4 w-4" /></Button>
                     <h1 class="text-2xl font-bold text-white">Журнал действий</h1>
                 </div>
-
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <div v-if="availableTypes.length > 0" class="flex flex-col sm:flex-row gap-3">
+                <div class="flex flex-col gap-3 sm:flex-row">
+                    <div v-if="availableTypes.length > 0" class="flex flex-col gap-3 sm:flex-row">
                         <LogTypeFilter v-model="logType" :options="availableTypes" label="Тип:" />
                         <DateRangeFilter v-model="dateRange" label="Период:" />
                     </div>
@@ -120,35 +110,35 @@ watch(() => props.selectedLog, (newLog) => {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    <template v-if="logs.data.length > 0">
-                        <TableRow v-for="log in logs.data" :key="log.id">
+                    <template v-if="rows.length > 0">
+                        <TableRow v-for="row in rows" :key="row.log.id">
                             <TableCell>
-                                <Button variant="ghost" size="icon" class="h-8 w-8" @click="openLogDetail(log.id)">
+                                <Button variant="ghost" size="icon" class="h-8 w-8" @click="openLogDetail(row.log.id)">
                                     <Eye class="h-4 w-4 text-zinc-400 hover:text-white" />
                                 </Button>
                             </TableCell>
-                            <TableCell class="text-zinc-400">{{ formatDate(log.created_at) }}</TableCell>
-                            <TableCell class="text-white">{{ log.causer?.name || 'Система' }}</TableCell>
+                            <TableCell class="text-zinc-400">{{ formatDate(row.log.created_at) }}</TableCell>
+                            <TableCell class="text-white">{{ row.log.causer?.name || 'Система' }}</TableCell>
                             <TableCell>
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border" :class="getLogTypeColor(log.log_name)">
-                                    {{ getLogTypeLabel(log.log_name) }}
+                                <span class="inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium" :class="getLogTypeColor(row.log.log_name)">
+                                    {{ getLogTypeLabel(row.log.log_name) }}
                                 </span>
                             </TableCell>
-                            <TableCell class="text-zinc-300 max-w-xs truncate" :title="log.description">{{ log.description }}</TableCell>
+                            <TableCell class="max-w-xs truncate text-zinc-300" :title="row.log.description">{{ row.log.description }}</TableCell>
                             <TableCell class="text-right">
-                                <div v-if="getLogChanges(log).length" class="space-y-1">
-                                    <template v-for="change in getLogChanges(log)" :key="change.key">
-                                        <div v-if="change.oldValue !== undefined" class="flex items-start gap-2 text-red-400 text-xs justify-end">
-                                            <span class="truncate max-w-[200px] text-right">{{ change.key }}: {{ formatLogValue(change.oldValue) }}</span>
+                                <div v-if="row.changes.length" class="space-y-1">
+                                    <template v-for="change in row.changes" :key="change.key">
+                                        <div v-if="change.oldValue !== undefined" class="flex items-start justify-end gap-2 text-xs text-red-400">
+                                            <span class="max-w-50 truncate text-right">{{ change.key }}: {{ formatLogValue(change.oldValue) }}</span>
                                             <span class="mt-0.5 select-none">-</span>
                                         </div>
-                                        <div v-if="change.newValue !== undefined" class="flex items-start gap-2 text-green-400 text-xs justify-end">
-                                            <span class="truncate max-w-[200px] text-right">{{ change.key }}: {{ formatLogValue(change.newValue) }}</span>
+                                        <div v-if="change.newValue !== undefined" class="flex items-start justify-end gap-2 text-xs text-green-400">
+                                            <span class="max-w-50 truncate text-right">{{ change.key }}: {{ formatLogValue(change.newValue) }}</span>
                                             <span class="mt-0.5 select-none">+</span>
                                         </div>
                                     </template>
                                 </div>
-                                <div v-else class="text-zinc-500 text-xs italic">Нет данных</div>
+                                <div v-else class="text-xs italic text-zinc-500">Нет данных</div>
                             </TableCell>
                         </TableRow>
                     </template>
@@ -172,7 +162,7 @@ watch(() => props.selectedLog, (newLog) => {
                 v-if="selectedLog"
                 :log="selectedLog"
                 :open="isDialogOpen"
-                @update:open="(val) => { if (!val) closeLogDetail() }"
+                @update:open="(val) => { if (!val) closeLogDetail(); }"
             />
         </div>
     </AppLayout>

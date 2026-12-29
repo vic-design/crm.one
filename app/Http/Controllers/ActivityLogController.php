@@ -7,6 +7,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Activitylog\Models\Activity;
 
@@ -19,46 +20,23 @@ class ActivityLogController extends Controller
      */
     public function index(Request $request): Response
     {
-        $from = $request->input('from');
-        $to = $request->input('to');
-        $type = $request->input('type');
+        $filters = $this->filters($request);
+        $perPage = $this->perPage($request);
 
-        $perPage = (int) $request->input('per_page', config('pagination.default_per_page'));
-        $allowedPerPage = config('pagination.per_page_options');
-        if (!in_array($perPage, $allowedPerPage)) {
-            $perPage = config('pagination.default_per_page');
-        }
+        // Единый построитель запроса с фильтрами (тот же, что в экспорте)
+        $logs = $this->filteredQuery($filters)->paginate($perPage)->withQueryString();
 
-        $query = Activity::with(['causer', 'subject'])->latest();
-
-        if ($from) {
-            $query->whereDate('created_at', '>=', $from);
-        }
-        if ($to) {
-            $query->whereDate('created_at', '<=', $to);
-        }
-        if ($type) {
-            $query->where('log_name', $type);
-        }
-
-        $logs = $query->paginate($perPage)->withQueryString();
-
-        $selectedLog = null;
-        if ($request->has('log_id')) {
-            $selectedLog = Activity::with(['causer', 'subject'])->find($request->input('log_id'));
-        }
+        // Деталь выбранной записи — только если передан валидный log_id
+        $selectedLog = $request->integer('log_id')
+            ? Activity::with(['causer', 'subject'])->find($request->integer('log_id'))
+            : null;
 
         return Inertia::render('ActivityLog/Index', [
             'logs' => $logs,
             'selectedLog' => $selectedLog,
-            'filters' => [
-                'from' => $from,
-                'to' => $to,
-                'type' => $type,
-                'per_page' => $perPage,
-            ],
-            'availableTypes' => Activity::distinct()->pluck('log_name')->toArray(),
-            'perPageOptions' => $allowedPerPage,
+            'filters' => [...$filters, 'per_page' => $perPage],
+            'availableTypes' => Activity::query()->distinct()->orderBy('log_name')->pluck('log_name'),
+            'perPageOptions' => config('pagination.per_page_options'),
         ]);
     }
 
@@ -70,37 +48,64 @@ class ActivityLogController extends Controller
      */
     public function export(Request $request, string $format)
     {
-        $filters = [
-            'from' => $request->input('from'),
-            'to' => $request->input('to'),
-            'type' => $request->input('type'),
-        ];
+        // Белый список форматов вместо «всё остальное = xlsx»
+        abort_unless(in_array($format, ['pdf', 'csv', 'xlsx'], true), 404);
 
-        $filename = 'activity-log-' . date('Y-m-d-H-i-s');
+        $filters = $this->filters($request);
+        $filename = 'activity-log-' . now()->format('Y-m-d-H-i-s');
 
         if ($format === 'pdf') {
-            $logs = Activity::with(['causer', 'subject'])->latest();
+            // DomPDF рендерит всё в память — для очень больших выгрузок ограничивай периодом
+            $logs = $this->filteredQuery($filters)->get();
 
-            if (!empty($filters['from'])) {
-                $logs->whereDate('created_at', '>=', $filters['from']);
-            }
-            if (!empty($filters['to'])) {
-                $logs->whereDate('created_at', '<=', $filters['to']);
-            }
-            if (!empty($filters['type'])) {
-                $logs->where('log_name', $filters['type']);
-            }
-
-            $logs = $logs->get();
-
-            $pdf = Pdf::loadView('exports.activity-log-pdf', compact('logs', 'filters'));
-            return $pdf->download($filename . '.pdf');
+            return Pdf::loadView('exports.activity-log-pdf', compact('logs', 'filters'))
+                ->download($filename . '.pdf');
         }
 
-        if ($format === 'csv') {
-            return Excel::download(new ActivityLogExport($filters), $filename . '.csv', \Maatwebsite\Excel\Excel::CSV);
-        }
+        $writerType = $format === 'csv' ? ExcelFormat::CSV : ExcelFormat::XLSX;
 
-        return Excel::download(new ActivityLogExport($filters), $filename . '.xlsx');
+        return Excel::download(new ActivityLogExport($filters), $filename . '.' . $format, $writerType);
+    }
+
+    /**
+     * Filterв validation for all methods
+     */
+    private function filters(Request $request): array
+    {
+        $data = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'type' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        return [
+            'from' => $data['from'] ?? null,
+            'to' => $data['to'] ?? null,
+            'type' => $data['type'] ?? null,
+        ];
+    }
+
+    /**
+     * per_page only for setted values
+     */
+    private function perPage(Request $request): int
+    {
+        $perPage = (int) $request->input('per_page', config('pagination.default_per_page'));
+
+        return in_array($perPage, config('pagination.per_page_options'), true)
+            ? $perPage
+            : (int) config('pagination.default_per_page');
+    }
+
+    /**
+     *  common query with eager-load for all methods
+     */
+    private function filteredQuery(array $filters)
+    {
+        return Activity::with(['causer', 'subject'])
+            ->when($filters['from'], fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['to'], fn ($q, $d) => $q->whereDate('created_at', '<=', $d))
+            ->when($filters['type'], fn ($q, $t) => $q->where('log_name', $t))
+            ->latest();
     }
 }

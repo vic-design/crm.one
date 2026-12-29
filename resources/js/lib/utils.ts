@@ -28,7 +28,8 @@ export function formatDate(dateString: string): string {
 /**
  * Получение человекочитаемого названия типа лога
  */
-export function getLogTypeLabel(logName: string): string {
+export const getLogTypeLabel = (logName: string | null | undefined): string => {
+    logName = logName ?? 'default';
     const map: Record<string, string> = {
         'default': 'Система',
         'users': 'Пользователи',
@@ -42,7 +43,8 @@ export function getLogTypeLabel(logName: string): string {
 /**
  * Получение цвета бейджа в зависимости от типа лога
  */
-export function getLogTypeColor(logName: string): string {
+export const getLogTypeColor = (logName: string | null | undefined): string => {
+    logName = logName ?? 'default';
     const map: Record<string, string> = {
         'default': 'bg-zinc-700 text-zinc-200',
         'users': 'bg-blue-600/20 text-blue-300 border-blue-500/30',
