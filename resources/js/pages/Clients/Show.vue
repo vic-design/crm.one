@@ -201,7 +201,7 @@ const deleteAttachment = (id: number) => {
                     <p v-else class="text-sm text-zinc-500">Менеджеры не назначены</p>
                 </section>
 
-                <section class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
+                <section v-if="client.type === 'legal'" class="rounded-lg border border-zinc-800 bg-zinc-900/50 p-5">
                     <h3 class="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-100">
                         <Briefcase class="h-5 w-5 text-zinc-500" /> Сотрудники
                     </h3>

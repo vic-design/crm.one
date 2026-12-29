@@ -28,6 +28,10 @@ const breadcrumbs = [
 ];
 
 const { goBack } = useBack(tags.index().url);
+
+const itemHref = (type: string, id: number): string =>
+    TAGGABLE_ROUTE_MODULES[type].show({ [type]: id }).url;
+
 </script>
 
 <template>
@@ -72,7 +76,7 @@ const { goBack } = useBack(tags.index().url);
                     <Link
                         v-for="item in section.items"
                         :key="item.id"
-                        :href="TAGGABLE_ROUTE_MODULES[section.type].show({ [section.type]: item.id }).url"
+                        :href="itemHref(section.type, item.id)"
                         class="flex items-center gap-3 p-3 bg-zinc-900 rounded-lg hover:bg-zinc-800 transition-colors"
                     >
                         <img
