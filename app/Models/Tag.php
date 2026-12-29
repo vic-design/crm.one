@@ -40,4 +40,13 @@ class Tag extends Model
     {
         return $this->morphedByMany(User::class, 'taggable', 'taggables', 'tag_id', 'taggable_id');
     }
+
+    /**
+     * Summary of clients
+     * @return MorphToMany<Client, Tag>
+     */
+    public function clients(): MorphToMany
+    {
+        return $this->morphedByMany(Client::class, 'taggable', 'taggables', 'tag_id', 'taggable_id');
+    }
 }

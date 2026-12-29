@@ -1,3 +1,7 @@
+import * as userRoutes from '@/routes/management/users';
+import * as clientRoutes from '@/routes/clients';
+
+
 export interface Tag {
     id: number;
     name: string;
@@ -24,3 +28,20 @@ export interface TagListResponse {
     prev_page_url: string | null;
     next_page_url: string | null;
 }
+
+export const TAGGABLE_TYPES = {
+    USER: 'user',
+    CLIENT: 'client',
+} as const;
+
+export type TaggableType = typeof TAGGABLE_TYPES[keyof typeof TAGGABLE_TYPES];
+
+export interface TaggableTypeInfo {
+    value: TaggableType;
+    label: string;
+}
+
+export const TAGGABLE_ROUTE_MODULES: Record<string, any> = {
+    user: userRoutes,
+    client: clientRoutes,
+};

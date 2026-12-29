@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TaggableType;
 use App\Http\Requests\Tags\TagStoreRequest;
 use App\Models\Tag;
 use App\Http\Requests\Tags\TagUpdateRequest;
@@ -120,19 +121,32 @@ class TagsController extends Controller
      */
     public function show(Tag $tag): Response
     {
-        $tag->load([
-            'users' => function ($query) {
-                $query->select('users.id', 'users.name', 'users.email');
-            },
-            'users.media',
-        ]);
+        $relations = collect(\App\Enums\TaggableType::cases())
+            ->map(fn ($type) => $type->value . "s")
+            ->all();
 
-        $tag->users->each(function ($user) {
-            $user->avatar_url = $user->avatar_url;
-        });
+        $tag->load($relations);
+
+        // Собираем секции
+        $sections = collect(\App\Enums\TaggableType::cases())->map(function ($type) use ($tag) {
+            $modelClass = $type->value . 's';
+            $items = $tag->getRelation($modelClass) ?? collect();
+
+            return [
+                'type' => $type->value,
+                'label' => $type->label(),
+                'items' => $items->map(fn ($item) => [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'avatar_url' => $item->avatar_url ?? null,
+                    'subtitle' => $item->email ?? $item->type ?? null,
+                ])->values(),
+            ];
+        })->values();
 
         return Inertia::render('Tags/Show', [
-            'tag' => $tag
+            'tag' => $tag,
+            'sections' => $sections,
         ]);
     }
 }
