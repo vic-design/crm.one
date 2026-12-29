@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\ClientType;
 use App\Enums\ClientUserRole;
 use App\Enums\ContactType;
+use App\Http\Concerns\ProvidesClientFormOptions;
 use App\Http\Requests\Clients\ClientStoreRequest;
 use App\Http\Requests\Clients\ClientUpdateRequest;
+use App\Http\Resources\Clients\ClientAttachmentResource;
+use App\Http\Resources\Clients\ClientCommentResource;
 use App\Models\Client;
 use App\Models\ClientDetailType;
 use App\Models\ClientProfile;
@@ -22,6 +25,8 @@ use Inertia\Response;
 
 class ClientsController extends Controller
 {
+    use ProvidesClientFormOptions;
+
     /**
      * @param \Illuminate\Http\Request $request
      * @return \Inertia\Response
@@ -74,18 +79,7 @@ class ClientsController extends Controller
 
         return Inertia::render('Clients/Index', [
             'clientList' => $clients,
-            'availableTypes' => ClientType::options(),
-            'availableManagers' => User::select('id', 'name')->get(),
-            'availableDetailTypes' => ClientDetailType::all(),
-            'availableContactTypes' => ContactType::all(),
-            'availableCompanies' => Client::where('type', ClientType::LEGAL)
-                ->visibleTo($currentUser)
-                ->select('id', 'name')
-                ->get(),
-            'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
-                ->select('id', 'name')->orderBy('name')->get(),
-            'availableUsers' => User::select('id', 'name')->orderBy('name')->get(),
-            'availableTags' => Tag::select('id', 'name', 'color')->get(),
+            ...$this->clientFormOptions($request),
             'filters' => [
                 'search' => $search,
                 'type' => $type,
@@ -358,7 +352,6 @@ class ClientsController extends Controller
 
         $currentUser = $request->user();
         $isAdmin = $currentUser->hasRole('admin');
-        $canManage = $isAdmin || $client->isManagedBy($currentUser);
 
         $withCanView = fn ($q) => $q
             ->select('id', 'name', 'type', 'parent_id')
@@ -374,38 +367,24 @@ class ClientsController extends Controller
             $client->children->each->setAttribute('can_view', true);
         }
 
+        // Дерево комментариев: грузим один раз и проставляем children через setRelation
         $all = $client->comments()->with(['user', 'parent.user'])->oldest()->get();
         $byParent = $all->groupBy(fn ($c) => $c->parent_id ?? 0);
-        $build = function (int $parentId) use (&$build, $byParent, $isAdmin, $currentUser) {
-            return ($byParent[$parentId] ?? collect())->map(fn ($c) => [
-                'id' => $c->id,
-                'body' => $c->body,
-                'created_at' => $c->created_at,
-                'author' => ['id' => $c->user->id, 'name' => $c->user->name],
-                'can_delete' => $isAdmin || $c->user_id === $currentUser->id,
-                'reply_to_name' => $c->parent?->user?->name,
-                'replies' => $build($c->id),
-            ])->values();
+        $attach = function ($nodes) use (&$attach, $byParent) {
+            foreach ($nodes as $node) {
+                $node->setRelation('children', $attach($byParent[$node->id] ?? collect()));
+            }
+            return $nodes;
         };
+        $roots = $attach($byParent[0] ?? collect());
 
         return Inertia::render('Clients/Show', [
             'client' => $client,
-            'availableTypes' => ClientType::options(),
-            'availableContactTypes' => ContactType::all(),
-            'availableDetailTypes' => ClientDetailType::all(),
-            'availableCompanies' => Client::where('type', ClientType::LEGAL)->where('id', '!=', $client->id)
-                ->visibleTo($currentUser)->select('id', 'name')->get(),
-            'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
-                ->select('id', 'name')->orderBy('name')->get(),
-            'availableUsers' => User::select('id', 'name')->orderBy('name')->get(),
-            'availableTags' => Tag::select('id', 'name', 'color')->get(),
+            ...$this->clientFormOptions($request, $client),
             'canUpdate' => $currentUser->can('update', $client),
             'canDelete' => $currentUser->can('delete', $client),
-            'comments' => $build(0),
-            'attachments' => $client->getMedia('attachments')->map(fn ($m) => [
-                'id' => $m->id, 'name' => $m->file_name, 'size' => $m->size, 'mime' => $m->mime_type,
-                'url' => $m->getUrl(), 'created_at' => $m->created_at, 'can_delete' => $canManage,
-            ])->values(),
+            'comments' => ClientCommentResource::collection($roots),
+            'attachments' => ClientAttachmentResource::collection($client->getMedia('attachments')),
         ]);
     }
 
@@ -427,8 +406,6 @@ class ClientsController extends Controller
         $owner = $client->effectiveOwner();
         $currentUser = $request->user();
 
-        // Одна запись на человека: роль из pivot + флаг владельства.
-        // Никаких виртуальных строк — дедупликация на фронте не нужна.
         $managers = $client->managers->map(fn ($m) => [
             'id' => $m->id,
             'name' => $m->name,
