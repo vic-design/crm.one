@@ -5,7 +5,7 @@ import { Check, ChevronDown, Search } from 'lucide-vue-next';
 const props = withDefaults(
     defineProps<{
         modelValue: T | null;
-        options: { value: T; label: string }[];
+        options?: { value: T; label: string }[];
         placeholder?: string;
         searchPlaceholder?: string;
         disabled?: boolean;
@@ -20,6 +20,7 @@ const props = withDefaults(
         emptyText: 'Ничего не найдено',
         allowEmpty: false,
         emptyLabel: 'Не выбрано',
+        options: () => [],
     },
 );
 
@@ -34,12 +35,12 @@ const searchRef = ref<HTMLInputElement | null>(null);
 const coords = ref({ top: 0, left: 0, width: 0 });
 
 const selectedLabel = computed(
-    () => props.options.find((o) => o.value === props.modelValue)?.label ?? null,
+    () => (props.options ?? []).find((o) => o.value === props.modelValue)?.label ?? null,
 );
 
 const list = computed<{ value: T | null; label: string }[]>(() => {
     const q = query.value.trim().toLowerCase();
-    const base = q ? props.options.filter((o) => o.label.toLowerCase().includes(q)) : props.options;
+    const base = q ? (props.options ?? []).filter((o) => o.label.toLowerCase().includes(q)) : (props.options ?? []);
     return props.allowEmpty ? [{ value: null, label: props.emptyLabel }, ...base] : base;
 });
 

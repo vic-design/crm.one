@@ -33,6 +33,7 @@ class ClientsController extends Controller
 
         $search = $request->input('search');
         $type = $request->input('type');
+        $tags = $request->input('tags', []);
         $managerId = $request->input('manager_id');
         $sort = $request->input('sort', 'name');
         $direction = $request->input('direction', 'asc');
@@ -52,20 +53,15 @@ class ClientsController extends Controller
         $clients = Client::query()
             ->visibleTo($currentUser)
             ->with([
-                'parent' => fn ($q) => $q
-                    ->select('id', 'name', 'type', 'parent_id')
-                    ->withExists([
-                        'managers as can_view' => fn ($m) => $m->where('user_id', $currentUser->id),
-                    ]),
+                'parent' => fn ($q) => $q->select('id', 'name', 'type', 'parent_id')
+                    ->withExists(['managers as can_view' => fn ($m) => $m->where('user_id', $currentUser->id)]),
                 'managers',
                 'tags',
             ])
-            ->when($search, fn ($query, $search) => $query->where('name', 'like', "%{$search}%"))
-            ->when($type, fn ($query, $type) => $query->where('type', $type))
-            ->when($managerId, fn ($query, $managerId) => $query->whereHas(
-                'managers',
-                fn ($q) => $q->where('users.id', $managerId)
-            ))
+            ->when($search, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($type, fn ($q, $t) => $q->where('type', $t))
+            ->when($managerId, fn ($q, $m) => $q->whereHas('managers', fn ($qq) => $qq->where('users.id', $m)))
+            ->when(!empty($tags), fn ($q) => $q->whereHas('tags', fn ($qq) => $qq->whereIn('tags.id', $tags)))
             ->orderBy($sort, $direction)
             ->paginate($perPage)
             ->withQueryString();
@@ -88,6 +84,7 @@ class ClientsController extends Controller
                 ->get(),
             'availableOwners' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'admin'))
                 ->select('id', 'name')->orderBy('name')->get(),
+            'availableUsers' => User::select('id', 'name')->orderBy('name')->get(),
             'availableTags' => Tag::select('id', 'name', 'color')->get(),
             'filters' => [
                 'search' => $search,
@@ -96,6 +93,7 @@ class ClientsController extends Controller
                 'sort' => $sort,
                 'direction' => $direction,
                 'per_page' => $perPage,
+                'tags' => $tags,
             ],
             'perPageOptions' => $allowedPerPage,
         ]);

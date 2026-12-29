@@ -5,10 +5,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import Button from '@/components/ui/button/Button.vue';
 import { X, Plus, Check } from 'lucide-vue-next';
 
-const props = defineProps<{
-    modelValue: number[];
-    options: Tag[];
-}>();
+const props = withDefaults(
+    defineProps<{
+        modelValue: number[];
+        options?: Tag[];
+    }>(),
+    {
+        options: () => []
+    }
+);
 
 const emit = defineEmits<{ (e: 'update:modelValue', value: number[]): void }>();
 
@@ -16,7 +21,7 @@ const search = ref('');
 
 const filteredTags = computed(() => {
     if (!search.value) return props.options;
-    return props.options.filter((t) => t.name.toLowerCase().includes(search.value.toLowerCase()));
+    return (props.options ?? []).filter((t) => t.name.toLowerCase().includes(search.value.toLowerCase()));
 });
 
 const toggleTag = (tagId: number) => {

@@ -108,6 +108,7 @@ export interface ClientFilters {
     search?: string;
     type?: ClientType;
     manager_id?: number;
+    tags?: number[];
     sort?: string;
     direction?: 'asc' | 'desc';
     per_page?: number;
