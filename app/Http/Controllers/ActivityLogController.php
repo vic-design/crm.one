@@ -23,10 +23,9 @@ class ActivityLogController extends Controller
         $filters = $this->filters($request);
         $perPage = $this->perPage($request);
 
-        // Единый построитель запроса с фильтрами (тот же, что в экспорте)
+        // Unified query builder
         $logs = $this->filteredQuery($filters)->paginate($perPage)->withQueryString();
 
-        // Деталь выбранной записи — только если передан валидный log_id
         $selectedLog = $request->integer('log_id')
             ? Activity::with(['causer', 'subject'])->find($request->integer('log_id'))
             : null;
@@ -48,14 +47,14 @@ class ActivityLogController extends Controller
      */
     public function export(Request $request, string $format)
     {
-        // Белый список форматов вместо «всё остальное = xlsx»
+        // Whitelist of export formates
         abort_unless(in_array($format, ['pdf', 'csv', 'xlsx'], true), 404);
 
         $filters = $this->filters($request);
         $filename = 'activity-log-' . now()->format('Y-m-d-H-i-s');
 
         if ($format === 'pdf') {
-            // DomPDF рендерит всё в память — для очень больших выгрузок ограничивай периодом
+            // DomPDF renders into memory, need a period to limit it
             $logs = $this->filteredQuery($filters)->get();
 
             return Pdf::loadView('exports.activity-log-pdf', compact('logs', 'filters'))
@@ -69,6 +68,9 @@ class ActivityLogController extends Controller
 
     /**
      * Filterв validation for all methods
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return array
      */
     private function filters(Request $request): array
     {
@@ -87,6 +89,9 @@ class ActivityLogController extends Controller
 
     /**
      * per_page only for setted values
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return integer
      */
     private function perPage(Request $request): int
     {
@@ -98,9 +103,12 @@ class ActivityLogController extends Controller
     }
 
     /**
-     *  common query with eager-load for all methods
+     * common query with eager-load for all methods
+     *
+     * @param array $filters
+     * @return Object
      */
-    private function filteredQuery(array $filters)
+    private function filteredQuery(array $filters): Object
     {
         return Activity::with(['causer', 'subject'])
             ->when($filters['from'], fn ($q, $d) => $q->whereDate('created_at', '>=', $d))

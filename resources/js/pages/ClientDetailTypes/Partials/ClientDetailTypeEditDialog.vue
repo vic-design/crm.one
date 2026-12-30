@@ -34,7 +34,7 @@ const openDialog = (type: ClientDetailType) => {
 const submit = () => {
     if (!currentTypeId.value) return;
 
-    form.post(clientDetailTypes.update({ client_detail_type: currentTypeId.value }).url, {
+    form.put(clientDetailTypes.update({ client_detail_type: currentTypeId.value }).url, {
         onSuccess: () => {
             isOpen.value = false;
             form.reset();

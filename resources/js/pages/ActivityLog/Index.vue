@@ -23,7 +23,7 @@ const props = defineProps<{
 }>();
 
 const breadCrumbs: BreadcrumbItem[] = [
-    { title: 'Журнал действий', href: '#' },
+    { title: 'Журнал действий', href: '' },
 ];
 
 const isDialogOpen = ref(false);
@@ -86,7 +86,6 @@ watch(() => props.selectedLog, (newLog) => { isDialogOpen.value = !!newLog; }, {
         <div class="space-y-6 p-6">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex items-center gap-4">
-                    <Button variant="outline" size="icon" @click="goBack"><ArrowLeft class="h-4 w-4" /></Button>
                     <h1 class="text-2xl font-bold text-white">Журнал действий</h1>
                 </div>
                 <div class="flex flex-col gap-3 sm:flex-row">
@@ -101,7 +100,7 @@ watch(() => props.selectedLog, (newLog) => { isDialogOpen.value = !!newLog; }, {
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead class="w-[60px]"></TableHead>
+                        <TableHead class="w-15"></TableHead>
                         <TableHead>Дата и время</TableHead>
                         <TableHead>Пользователь</TableHead>
                         <TableHead>Тип</TableHead>

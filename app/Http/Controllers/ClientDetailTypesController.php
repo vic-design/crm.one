@@ -67,13 +67,13 @@ class ClientDetailTypesController extends Controller
             'is_system' => $validated['is_system'] ?? false,
         ]);
 
-        return redirect()->route('client-detail-types.index')
+        return redirect()->route('management.client-detail-types.index')
             ->with('success', 'Тип детали создан');
     }
 
     public function update(ClientDetailTypeUpdateRequest $request, ClientDetailType $clientDetailType): RedirectResponse
     {
-        // Запрещаем редактировать системные типы
+        // Can't edit system types
         if ($clientDetailType->is_system) {
             return redirect()->back()
                 ->with('error', 'Системные типы нельзя редактировать');
@@ -93,7 +93,7 @@ class ClientDetailTypesController extends Controller
 
     public function destroy(ClientDetailType $clientDetailType): RedirectResponse
     {
-        // Запрещаем удалять системные типы
+        // Can't remove system types
         if ($clientDetailType->is_system) {
             return redirect()->back()
                 ->with('error', 'Системные типы нельзя удалять');
@@ -101,7 +101,7 @@ class ClientDetailTypesController extends Controller
 
         $clientDetailType->delete();
 
-        return redirect()->route('client-detail-types.index')
+        return redirect()->route('management.client-detail-types.index')
             ->with('success', 'Тип детали удален');
     }
 }

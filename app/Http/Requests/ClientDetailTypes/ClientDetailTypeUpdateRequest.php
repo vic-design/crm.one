@@ -15,7 +15,7 @@ class ClientDetailTypeUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', 'unique:client_detail_types,name,' . $this->route('clientDetailType')],
+            'name' => ['required', 'string', 'max:255', 'unique:client_detail_types,name,' . $this->route('client_detail_type')],
             'client_type' => ['required', 'in:' . implode(',', ClientDetailTypeScope::values())],
             'is_system' => ['boolean'],
         ];

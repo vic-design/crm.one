@@ -36,6 +36,9 @@ export const getLogTypeLabel = (logName: string | null | undefined): string => {
         'profiles': 'Профили',
         'contacts': 'Контакты',
         'roles': 'Роли',
+        'clients': 'Клиенты',
+        'client_profiles': 'Профиль клиента',
+        'client_profile_details': 'Характеристики в профиле клиента',
     };
     return map[logName] || logName;
 }
