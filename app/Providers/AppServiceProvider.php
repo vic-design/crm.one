@@ -6,11 +6,13 @@ use App\Models\Client;
 use App\Models\ClientDetailType;
 use App\Models\Role;
 use App\Models\Tag;
+use App\Models\Task;
 use App\Models\User;
 use App\Policies\ClientDetailTypePolicy;
 use App\Policies\ClientPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\TagPolicy;
+use App\Policies\TaskPolicy;
 use App\Policies\UserPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -69,5 +71,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Tag::class, TagPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(Task::class, TaskPolicy::class);
     }
 }

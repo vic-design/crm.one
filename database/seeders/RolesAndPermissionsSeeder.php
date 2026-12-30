@@ -22,6 +22,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'client detail types' => ['manage'],
             'contacts'            => ['manage'],
             'content'             => ['view', 'create', 'edit', 'delete'],
+            'todos'               => ['view', 'create', 'edit', 'delete'],
         ];
 
         foreach ($permissions as $resource => $actions) {
