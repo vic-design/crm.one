@@ -42,12 +42,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('comments/{comment}', [ClientCommentsController::class, 'destroy'])->name('clients.comments.destroy');
     Route::delete('attachments/{media}', [ClientAttachmentsController::class, 'destroy'])->name('clients.attachments.destroy');
 
-    Route::prefix('api')->group(function () {
+    Route::prefix('api')->name('api.')->group(function () {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');
         Route::get('/roles', [RolesController::class, 'all'])->name('roles.all');
         Route::get('clients/{client}/edit-data', [ClientsController::class, 'editData'])
             ->name('clients.edit-data')
             ->middleware('can:view,client');
+        Route::get('users/{user}/edit-data', [UsersController::class, 'editData'])
+            ->name('users.edit-data')
+            ->middleware('auth');
     });
 });
 

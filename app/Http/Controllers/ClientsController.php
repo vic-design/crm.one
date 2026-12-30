@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ClientType;
 use App\Enums\ClientUserRole;
-use App\Enums\ContactType;
 use App\Http\Concerns\ProvidesClientFormOptions;
 use App\Http\Requests\Clients\ClientStoreRequest;
 use App\Http\Requests\Clients\ClientUpdateRequest;
@@ -14,7 +12,6 @@ use App\Models\Client;
 use App\Models\ClientDetailType;
 use App\Models\ClientProfile;
 use App\Models\ClientProfileDetail;
-use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

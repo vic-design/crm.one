@@ -14,6 +14,7 @@ import clients from '@/routes/clients';
 import { Plus, Trash2, Lock } from 'lucide-vue-next';
 import type { Client, ClientType, ClientDetailType, ClientDetailTypeScope, ContactTypeInfo, ClientManagerItem, Tag } from '@/types';
 import { createEmptyContact } from '@/types/contacts';
+import api from '@/routes/api';
 
 const props = defineProps<{
     availableTypes: Record<string, string>;
@@ -102,7 +103,7 @@ const openDialog = async (client: Client) => {
     deletingDetailIndex.value = null;
 
     try {
-        const { data } = await axios.get(`/api/clients/${client.id}/edit-data`);
+        const { data } = await axios.get(api.clients.editData(client.id).url);
         const profile = data.profile;
         form.bio = profile?.bio || '';
         form.details = profile?.details?.length ? profile.details.map((d: any) => ({

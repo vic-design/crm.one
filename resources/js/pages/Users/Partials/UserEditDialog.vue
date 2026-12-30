@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import axios from 'axios';
 import { ref, computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -11,6 +12,7 @@ import users from '@/routes/management/users';
 import { createEmptyContact } from '@/types/contacts';
 import type { User, ContactTypeInfo, Tag } from '@/types';
 import { Plus, Trash2 } from 'lucide-vue-next';
+import api from '@/routes/api';
 
 const props = defineProps<{
     availableRoles: { id: number; name: string }[];
@@ -35,19 +37,36 @@ const form = useForm({
 
 const avatarPreview = computed(() => form.avatar ? URL.createObjectURL(form.avatar) : null);
 
-const openDialog = (user: User) => {
+const openDialog = async (user: User) => {
     currentUser.value = user;
+
     form.name = user.name;
     form.email = user.email;
     form.avatar = null;
-    form.password = '';
-    form.roles = user.roles?.map((r) => r.name) || [];
-    form.tags = user.tags?.map((t) => t.id) || [];
-    form.bio = user.profile?.bio || '';
-    form.contacts = user.profile?.contacts?.length
-        ? user.profile.contacts.map((c) => ({ type: c.type, value: c.value, description: c.description || '' }))
-        : [createEmptyContact()];
-    deletingContactIndex.value = null;
+
+    try {
+        const { data } = await axios.get(api.users.editData({ user: user.id }).url);
+        const profile = data.profile;
+
+        form.bio = profile?.bio || '';
+
+        form.contacts = profile?.contacts?.length
+            ? profile.contacts.map((c: any) => ({
+                type: c.type,
+                value: c.value,
+                description: c.description || '',
+              }))
+            : [createEmptyContact()];
+
+        form.roles = data.roles || [];
+        form.tags = data.tags || [];
+    } catch (e) {
+        form.bio = '';
+        form.contacts = [createEmptyContact()];
+        form.roles = [];
+        form.tags = [];
+    }
+
     form.clearErrors();
     isOpen.value = true;
 };

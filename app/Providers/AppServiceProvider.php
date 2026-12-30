@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Models\Client;
 use App\Models\ClientDetailType;
+use App\Models\User;
 use App\Policies\ClientDetailTypePolicy;
 use App\Policies\ClientPolicy;
+use App\Policies\UserPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -60,5 +62,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(ClientDetailType::class, ClientDetailTypePolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
     }
 }
