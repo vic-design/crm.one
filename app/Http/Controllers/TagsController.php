@@ -77,11 +77,13 @@ class TagsController extends Controller
      */
     public function store(TagStoreRequest $request): RedirectResponse
     {
-        // slug/color нормализуются в модели/реквесте; создаём из validated
-        Tag::create($request->validated());
+        $this->authorize('create', Tag::class);
+
+        $validated = $request->validated();
+        Tag::create($validated);
 
         return redirect()->route('tags.index')
-            ->with('success', 'Тег успешно создан!');
+            ->with('success', 'Тег создан!');
     }
 
     /**
@@ -92,7 +94,8 @@ class TagsController extends Controller
      */
     public function update(TagUpdateRequest $request, Tag $tag): RedirectResponse
     {
-        // Инстанс-метод над конкретной моделью (не статический Tag::update)
+        $this->authorize('update', $tag);
+
         $tag->update($request->validated());
 
         return redirect()->route('tags.index')
@@ -106,7 +109,8 @@ class TagsController extends Controller
      */
     public function destroy(Tag $tag): RedirectResponse
     {
-        // taggables чистятся каскадом/событием модели; связь не рвём вручную
+        $this->authorize('delete', $tag);
+
         $tag->delete();
 
         return redirect()->route('tags.index')
@@ -131,12 +135,14 @@ class TagsController extends Controller
      */
     public function show(Request $request, Tag $tag): Response
     {
+        $this->authorize('view', $tag);
+
         $user = $request->user();
 
-        // Пользователей показываем только при праве view users (management — админский раздел)
+        // Users show only for those who can view it
         $canViewUsers = $user->can('view users');
 
-        // Клиенты режутся по правам просмотра; пользователи грузятся только при праве
+        // Show only that clients what user can view
         $tag->load([
             'clients' => fn ($q) => $q->visibleTo($user)->with('parent'),
         ]);
@@ -144,11 +150,9 @@ class TagsController extends Controller
             $tag->load('users');
         }
 
-        // Секции из enum: relation/label/subtitle — всё спрашиваем у TaggableType
         $sections = collect(TaggableType::cases())->map(function ($type) use ($tag) {
             $relation = $type->relation();
 
-            // Только загруженная связь: users без права не загружен → пустая секция, без утечки
             $items = $tag->relationLoaded($relation) ? $tag->getRelation($relation) : collect();
 
             return [

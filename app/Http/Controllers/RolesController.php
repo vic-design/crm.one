@@ -8,12 +8,12 @@ use App\Http\Requests\Roles\RolesDetachRequest;
 use App\Http\Requests\Roles\RolesUpdateRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 use App\Models\User;
+use DB;
 use Illuminate\Http\JsonResponse;
 
 class RolesController extends Controller
@@ -72,14 +72,16 @@ class RolesController extends Controller
     {
         $validated = $request->validated();
 
-        $role = Role::create([
-            'name' => $validated['name'],
-            'guard_name' => $validated['guard_name'],
-        ]);
+        DB::transaction(function () use ($validated) {
+            $role = Role::create([
+                'name' => $validated['name'],
+                'guard_name' => $validated['guard_name'],
+            ]);
 
-        if (!empty($validated['permissions'])) {
-            $role->syncPermissions($validated['permissions']);
-        }
+            if (!empty($validated['permissions'])) {
+                $role->syncPermissions($validated['permissions']);
+            }
+        });
 
         return redirect()->route('roles.index')
             ->with('success', 'Роль успешно создана');
@@ -94,13 +96,14 @@ class RolesController extends Controller
     public function update(Role $role, RolesUpdateRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        DB::transaction(function () use ($validated, $role) {
+            $role->update([
+                'name' => $validated['name'],
+                'guard_name' => $validated['guard_name'],
+            ]);
 
-        $role->update([
-            'name' => $validated['name'],
-            'guard_name' => $validated['guard_name'],
-        ]);
-
-        $role->syncPermissions($validated['permissions'] ?? []);
+            $role->syncPermissions($validated['permissions'] ?? []);
+        });
 
         return redirect()->route('roles.index')
             ->with('success', 'Роль успешно обновлена');
