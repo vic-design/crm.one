@@ -12,7 +12,7 @@ import ObserverManager from '@/components/clients/ObserverManager.vue';
 import TagSelector from '@/components/TagSelector.vue';
 import clients from '@/routes/clients';
 import { Plus, Trash2, Lock } from 'lucide-vue-next';
-import type { Client, ClientType, ClientDetailType, ClientDetailTypeScope, ContactTypeInfo, ClientManagerItem, Tag } from '@/types';
+import type { Client, ClientType, ClientDetailType, ContactTypeInfo, ClientManagerItem, Tag } from '@/types';
 import { createEmptyContact } from '@/types/contacts';
 import api from '@/routes/api';
 
@@ -73,7 +73,9 @@ const ownerSelectOptions = computed(() => {
 const observerOptions = computed(() => props.availableUsers.map((u) => ({ id: Number(u.id), name: u.name })).filter((u) => u.id !== form.creator_id && u.id !== form.owner_id));
 const editExcludeIds = computed(() => [form.creator_id, form.owner_id].filter((x): x is number => x !== null));
 
-const filteredDetailTypes = computed(() => props.availableDetailTypes.filter((t) => t.client_type === form.type || t.client_type === ('both' as ClientDetailTypeScope)));
+const filteredDetailTypes = computed(() =>
+    props.availableDetailTypes.filter((type) => type.client_types.includes(form.type)),
+);
 const detailTypeOptions = computed(() => [
     ...filteredDetailTypes.value.map((t) => ({ value: t.id as number | string, label: t.name })),
     { value: 'custom' as number | string, label: '+ Свой вариант...' },
@@ -289,18 +291,50 @@ defineExpose({ openDialog });
                                             <Lock class="h-3.5 w-3.5 text-zinc-100" />
                                             <span>{{ getDetailTypeName(detail.client_detail_type_id) || detail.custom_type_name || 'Неизвестный тип' }}</span>
                                         </div>
-                                        <SearchableSelect v-else v-model="detail.client_detail_type_id" :options="detailTypeOptions" allow-empty empty-label="Выберите тип" placeholder="Выберите тип" class="w-1/3" />
-                                        <Input v-model="detail.value" placeholder="Значение" class="flex-1" />
-                                        <Button v-if="deletingDetailIndex !== index" type="button" variant="ghost" size="icon" class="text-zinc-500 hover:text-red-500" @click="deletingDetailIndex = index"><Trash2 class="h-4 w-4" /></Button>
+                                        <SearchableSelect
+                                            v-else
+                                            v-model="detail.client_detail_type_id"
+                                            :options="detailTypeOptions"
+                                            allow-empty
+                                            empty-label="Выберите тип"
+                                            placeholder="Выберите тип"
+                                            class="w-1/3"
+                                        />
+
+                                        <Input
+                                            v-if="!detail.id && detail.client_detail_type_id === 'custom'"
+                                            v-model="detail.custom_type_name"
+                                            placeholder="Название новой характеристики"
+                                            class="flex-1"
+                                        />
+                                        <Input
+                                            v-else
+                                            v-model="detail.value"
+                                            placeholder="Значение"
+                                            class="flex-1"
+                                        />
+
+                                        <Button
+                                            v-if="deletingDetailIndex !== index"
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            class="text-zinc-500 hover:text-red-500"
+                                            @click="deletingDetailIndex = index"
+                                        >
+                                            <Trash2 class="h-4 w-4" />
+                                        </Button>
                                         <div v-else class="ml-auto flex items-center gap-2">
                                             <span class="text-xs text-zinc-400">Удалить?</span>
                                             <Button type="button" variant="destructive" size="sm" @click="removeDetail(index); deletingDetailIndex = null">Да</Button>
                                             <Button type="button" variant="outline" size="sm" @click="deletingDetailIndex = null">Нет</Button>
                                         </div>
                                     </div>
-                                    <div v-if="detail.client_detail_type_id === 'custom'" class="ml-[33.33%]">
-                                        <Input v-model="detail.custom_type_name" placeholder="Название новой характеристики" class="text-xs" />
+
+                                    <div v-if="!detail.id && detail.client_detail_type_id === 'custom'" class="ml-[33.33%]">
+                                        <Input v-model="detail.value" placeholder="Значение" class="text-xs" />
                                     </div>
+
                                     <div class="ml-[33.33%]">
                                         <Input v-model="detail.details" placeholder="Примечание (необязательно)" class="text-xs" />
                                     </div>

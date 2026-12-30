@@ -23,7 +23,7 @@ export type ClientDetailTypeScope = 'individual' | 'legal' | 'employee' | 'both'
 export interface ClientDetailType {
     id: number;
     name: string;
-    client_type: ClientDetailTypeScope;
+    client_types: ClientType[];
     is_system: boolean;
     created_at: string;
     updated_at: string;

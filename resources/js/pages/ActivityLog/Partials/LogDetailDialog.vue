@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { formatDate, getLogTypeLabel, getLogTypeColor, getLogChanges, formatLogValue } from '@/lib/utils';
+import { formatDate, getLogChanges, formatLogValue } from '@/lib/utils';
+import { getLogTypeLabel, getLogTypeColor } from '@/lib/log-meta';
 import { User, Calendar, FileText } from 'lucide-vue-next';
 import type { ActivityLogEntry } from '@/types/activity-log';
 
@@ -18,7 +19,7 @@ const changes = computed(() => (props.log ? getLogChanges(props.log) : []));
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
-        <DialogContent class="sm:max-w-[600px] bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
+        <DialogContent class="sm:max-w-150 bg-zinc-950 border-zinc-800 text-zinc-100 max-h-[90vh] overflow-y-auto">
             <DialogHeader>
                 <DialogTitle class="flex items-center gap-2">
                     <FileText class="h-5 w-5 text-zinc-400" /> Детали действия

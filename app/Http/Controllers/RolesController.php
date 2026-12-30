@@ -85,7 +85,7 @@ class RolesController extends Controller
             }
         });
 
-        return redirect()->route('roles.index')
+        return redirect()->route('management.roles.index')
             ->with('success', 'Роль успешно создана');
     }
 
@@ -110,7 +110,7 @@ class RolesController extends Controller
             $role->syncPermissions($validated['permissions'] ?? []);
         });
 
-        return redirect()->route('roles.index')
+        return redirect()->route('management.roles.index')
             ->with('success', 'Роль успешно обновлена');
     }
 
@@ -126,7 +126,7 @@ class RolesController extends Controller
 
         $role->delete();
 
-        return redirect()->route('roles.index')
+        return redirect()->route('management.roles.index')
             ->with('success', 'Роль успешно удалена');
     }
 

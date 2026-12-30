@@ -3,7 +3,9 @@
 namespace App\Http\Requests\ClientDetailTypes;
 
 use App\Enums\ClientDetailTypeScope;
+use App\Enums\ClientType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ClientDetailTypeUpdateRequest extends FormRequest
 {
@@ -15,8 +17,15 @@ class ClientDetailTypeUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', 'unique:client_detail_types,name,' . $this->route('client_detail_type')],
-            'client_type' => ['required', 'in:' . implode(',', ClientDetailTypeScope::values())],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('client_detail_types', 'name')
+                    ->ignore($this->route('client_detail_type')),
+            ],
+            'client_types' => ['required', 'array', 'min:1'],
+            'client_types.*' => ['in:' . implode(',', ClientType::values())],
             'is_system' => ['boolean'],
         ];
     }

@@ -26,39 +26,6 @@ export function formatDate(dateString: string): string {
 }
 
 /**
- * Получение человекочитаемого названия типа лога
- */
-export const getLogTypeLabel = (logName: string | null | undefined): string => {
-    logName = logName ?? 'default';
-    const map: Record<string, string> = {
-        'default': 'Система',
-        'users': 'Пользователи',
-        'profiles': 'Профили',
-        'contacts': 'Контакты',
-        'roles': 'Роли',
-        'clients': 'Клиенты',
-        'client_profiles': 'Профиль клиента',
-        'client_profile_details': 'Характеристики в профиле клиента',
-    };
-    return map[logName] || logName;
-}
-
-/**
- * Получение цвета бейджа в зависимости от типа лога
- */
-export const getLogTypeColor = (logName: string | null | undefined): string => {
-    logName = logName ?? 'default';
-    const map: Record<string, string> = {
-        'default': 'bg-zinc-700 text-zinc-200',
-        'users': 'bg-blue-600/20 text-blue-300 border-blue-500/30',
-        'profiles': 'bg-purple-600/20 text-purple-300 border-purple-500/30',
-        'contacts': 'bg-green-600/20 text-green-300 border-green-500/30',
-        'roles': 'bg-orange-600/20 text-orange-300 border-orange-500/30',
-    };
-    return map[logName] || 'bg-zinc-700 text-zinc-200';
-}
-
-/**
  * Форматирует любое значение для отображения в логах
  */
 export function formatLogValue(value: any): string {

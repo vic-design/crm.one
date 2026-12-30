@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Filter, X } from 'lucide-vue-next';
 import Button from '@/components/ui/button/Button.vue';
-import { getLogTypeLabel } from '@/lib/utils';
+import { getLogTypeLabel } from '@/lib/log-meta';
 
 const props = defineProps<{
     modelValue: string;

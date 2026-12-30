@@ -41,9 +41,14 @@ class ClientDetailTypeSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
+            $scope = $type['scope'];
+            $clientTypes = $scope === ClientDetailTypeScope::BOTH
+                ? ['individual', 'legal', 'employee']
+                : [$scope->value];
+
             DB::table('client_detail_types')->insert([
                 'name' => $type['name'],
-                'client_type' => $type['scope']->value,
+                'client_types' => json_encode($clientTypes),
                 'is_system' => true,
                 'created_at' => now(),
                 'updated_at' => now(),

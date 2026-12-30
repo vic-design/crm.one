@@ -58,7 +58,7 @@ const openDialog = async (user: User) => {
               }))
             : [createEmptyContact()];
 
-        form.roles = data.roles || [];
+        form.roles = data.roles ?? [];
         form.tags = data.tags || [];
     } catch (e) {
         form.bio = '';

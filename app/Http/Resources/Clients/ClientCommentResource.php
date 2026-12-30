@@ -19,7 +19,7 @@ class ClientCommentResource extends JsonResource
             'can_delete' => $user->hasRole('admin') || $this->user_id === $user->id,
             'reply_to_name' => $this->parent?->user?->name,
             // children проставлены через setRelation в контроллере — без доп. запросов
-            'replies' => ClientCommentResource::collection($this->children),
+            'replies' => ClientCommentResource::collection($this->children)->resolve(),
         ];
     }
 }

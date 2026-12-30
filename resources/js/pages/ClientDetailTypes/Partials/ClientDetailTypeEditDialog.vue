@@ -6,26 +6,27 @@ import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
-import type { ClientDetailType, ClientDetailTypeScope } from '@/types';
+import type { ClientDetailType, ClientType } from '@/types';
 import clientDetailTypes from '@/routes/management/client-detail-types';
 
 const props = defineProps<{
     availableClientTypes: Record<string, string>;
 }>();
 
+
 const isOpen = ref(false);
 const currentTypeId = ref<number | null>(null);
 
 const form = useForm({
     name: '',
-    client_type: 'both' as ClientDetailTypeScope,
+    client_types: [] as ClientType[],
     is_system: false,
 });
 
 const openDialog = (type: ClientDetailType) => {
     currentTypeId.value = type.id;
     form.name = type.name;
-    form.client_type = type.client_type;
+    form.client_types = [...type.client_types];
     form.is_system = type.is_system;
     form.clearErrors();
     isOpen.value = true;
@@ -63,14 +64,14 @@ defineExpose({ openDialog });
                     <Label for="client_type">Область применения</Label>
                     <select
                         id="client_type"
-                        v-model="form.client_type"
+                        v-model="form.client_types"
                         class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
                     >
                         <option v-for="(label, value) in availableClientTypes" :key="value" :value="value">
                             {{ label }}
                         </option>
                     </select>
-                    <InputError :message="form.errors.client_type" />
+                    <InputError :message="form.errors.client_types" />
                 </div>
 
                 <div class="flex items-center space-x-2">

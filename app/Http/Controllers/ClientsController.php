@@ -380,8 +380,8 @@ class ClientsController extends Controller
             ...$this->clientFormOptions($request, $client),
             'canUpdate' => $currentUser->can('update', $client),
             'canDelete' => $currentUser->can('delete', $client),
-            'comments' => ClientCommentResource::collection($roots),
-            'attachments' => ClientAttachmentResource::collection($client->getMedia('attachments')),
+            'comments' => ClientCommentResource::collection($roots)->resolve(),
+            'attachments' => ClientAttachmentResource::collection($client->getMedia('attachments'))->resolve(),
         ]);
     }
 

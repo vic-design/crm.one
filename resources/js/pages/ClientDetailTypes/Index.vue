@@ -2,7 +2,8 @@
 import { ref, computed, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { BreadcrumbItem, ClientDetailType, ClientDetailTypeScope } from '@/types';
+import type { BreadcrumbItem, ClientDetailType, ClientType } from '@/types';
+import { clientTypeMeta } from '@/lib/client-meta';
 import clientDetailTypes from '@/routes/management/client-detail-types/index.js';
 import Input from '@/components/ui/input/Input.vue';
 import {
@@ -36,7 +37,7 @@ const props = defineProps<{
     availableClientTypes: Record<string, string>;
     filters?: {
         search?: string;
-        client_type?: ClientDetailTypeScope;
+        client_type?: ClientType;
         sort?: string;
         direction?: 'asc' | 'desc';
         per_page?: number;
@@ -58,7 +59,7 @@ const {
     resetFilters,
 } = useTable(clientDetailTypes.index().url, props.filters);
 
-const selectedClientType = ref<ClientDetailTypeScope | ''>(props.filters?.client_type ?? '');
+const selectedClientType = ref<ClientType | ''>(props.filters?.client_type ?? '');
 const currentPerPage = ref(props.typeList.per_page || 20);
 
 watch(selectedClientType, (newVal) => {
@@ -82,17 +83,6 @@ const hasActiveFilters = computed(() => {
 const resetAllFilters = () => {
     selectedClientType.value = '';
     resetFilters();
-};
-
-const scopeColorMap: Record<ClientDetailTypeScope, string> = {
-    individual: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-    legal: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-    employee: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    both: 'bg-green-500/10 text-green-400 border-green-500/20',
-};
-
-const getScopeLabel = (scope: ClientDetailTypeScope) => {
-    return props.availableClientTypes[scope] || scope;
 };
 
 const createDialogRef = ref<InstanceType<typeof ClientDetailTypeCreateDialog> | null>(null);
@@ -187,12 +177,14 @@ const getPageNumber = (index: number) => {
                             {{ type.name }}
                         </TableCell>
                         <TableCell>
-                            <span
-                                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border"
-                                :class="scopeColorMap[type.client_type]"
-                            >
-                                {{ getScopeLabel(type.client_type) }}
-                            </span>
+                            <div class="flex flex-wrap gap-1">
+                                <span
+                                    v-for="clientType in type.client_types"
+                                    :key="clientType"
+                                    class="inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium"
+                                    :class="clientTypeMeta(clientType).badge"
+                                >{{ clientTypeMeta(clientType).label }}</span>
+                            </div>
                         </TableCell>
                         <TableCell>
                             <Lock v-if="type.is_system" class="h-4 w-4 text-zinc-500" />

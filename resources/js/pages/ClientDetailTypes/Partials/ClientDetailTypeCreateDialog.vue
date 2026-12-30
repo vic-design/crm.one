@@ -6,7 +6,7 @@ import Button from '@/components/ui/button/Button.vue';
 import Input from '@/components/ui/input/Input.vue';
 import Label from '@/components/ui/label/Label.vue';
 import InputError from '@/components/InputError.vue';
-import type { ClientDetailTypeScope } from '@/types';
+import type { ClientType } from '@/types';
 import clientDetailTypes from '@/routes/management/client-detail-types';
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const isOpen = ref(false);
 
 const form = useForm({
     name: '',
-    client_type: 'both' as ClientDetailTypeScope,
+    client_types: [] as ClientType[],
     is_system: false,
 });
 
@@ -53,18 +53,20 @@ defineExpose({ openDialog });
                     <InputError :message="form.errors.name" />
                 </div>
 
-                <div class="space-y-2">
-                    <Label for="client_type">Область применения</Label>
-                    <select
-                        id="client_type"
-                        v-model="form.client_type"
-                        class="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-700"
-                    >
-                        <option v-for="(label, value) in availableClientTypes" :key="value" :value="value">
-                            {{ label }}
-                        </option>
-                    </select>
-                    <InputError :message="form.errors.client_type" />
+                <div class="flex flex-wrap gap-3">
+                    <label
+                        v-for="(label, value) in availableClientTypes"
+                        :key="value"
+                        class="flex items-center gap-2 text-sm text-zinc-300"
+                    >Область применения
+                        <input
+                            type="checkbox"
+                            :value="value"
+                            v-model="form.client_types"
+                            class="rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-blue-600"
+                        />
+                        {{ label }}
+                    </label>
                 </div>
 
                 <div class="flex items-center space-x-2">

@@ -165,7 +165,7 @@ class UsersController extends Controller
 
             $user->update($userData);
 
-            if (!$user->profile->exists) {
+            if (!$user->profile || !$user->profile->exists) {
                 $user->profile()->create();
                 $user->load('profile');
             }
@@ -273,7 +273,7 @@ class UsersController extends Controller
 
         return response()->json([
             'profile' => $user->profile,
-            'roles' => $user->roles->pluck('id'),
+            'roles' => $user->roles->pluck('name'),
             'tags' => $user->tags->pluck('id'),
             'can_manage_roles' => $request->user()->can('edit users'),
         ]);

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\ClientDetailTypes;
 
 use App\Enums\ClientDetailTypeScope;
+use App\Enums\ClientType;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ClientDetailTypeStoreRequest extends FormRequest
@@ -16,8 +17,9 @@ class ClientDetailTypeStoreRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', 'unique:client_detail_types,name'],
-            'client_type' => ['required', 'in:' . implode(',', ClientDetailTypeScope::values())],
             'is_system' => ['boolean'],
+            'client_types' => ['required', 'array', 'min:1'],
+            'client_types.*' => ['in:' . implode(',', ClientType::values())],
         ];
     }
 }

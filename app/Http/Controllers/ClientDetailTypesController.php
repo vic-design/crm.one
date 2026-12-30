@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ClientDetailTypeScope;
+use App\Enums\ClientType;
 use App\Http\Requests\ClientDetailTypes\ClientDetailTypeStoreRequest;
 use App\Http\Requests\ClientDetailTypes\ClientDetailTypeUpdateRequest;
 use App\Models\ClientDetailType;
@@ -37,7 +37,7 @@ class ClientDetailTypesController extends Controller
                 $query->where('name', 'like', "%{$search}%");
             })
             ->when($clientType, function ($query, $clientType) {
-                $query->where('client_type', $clientType);
+                $query->whereJsonContains('client_types', $clientType);
             })
             ->orderBy($sort, $direction)
             ->paginate($perPage)
@@ -45,7 +45,7 @@ class ClientDetailTypesController extends Controller
 
         return Inertia::render('ClientDetailTypes/Index', [
             'typeList' => $types,
-            'availableClientTypes' => ClientDetailTypeScope::options(),
+            'availableClientTypes' => ClientType::options(),
             'filters' => [
                 'search' => $search,
                 'client_type' => $clientType,
@@ -63,7 +63,7 @@ class ClientDetailTypesController extends Controller
 
         ClientDetailType::create([
             'name' => $validated['name'],
-            'client_type' => $validated['client_type'],
+            'client_types' => $validated['client_types'],
             'is_system' => $validated['is_system'] ?? false,
         ]);
 
@@ -83,7 +83,7 @@ class ClientDetailTypesController extends Controller
 
         $clientDetailType->update([
             'name' => $validated['name'],
-            'client_type' => $validated['client_type'],
+            'client_types' => $validated['client_types'],
             'is_system' => $validated['is_system'] ?? false,
         ]);
 

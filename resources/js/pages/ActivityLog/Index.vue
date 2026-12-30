@@ -9,8 +9,9 @@ import DateRangeFilter from '@/components/filters/DateRangeFilter.vue';
 import LogTypeFilter from '@/components/filters/LogTypeFilter.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowLeft, Eye } from 'lucide-vue-next';
-import { formatDate, getLogTypeLabel, getLogTypeColor, getLogChanges, formatLogValue } from '@/lib/utils';
+import { Eye } from 'lucide-vue-next';
+import { formatDate, getLogChanges, formatLogValue } from '@/lib/utils';
+import { getLogTypeLabel, getLogTypeColor } from '@/lib/log-meta';
 import LogDetailDialog from './Partials/LogDetailDialog.vue';
 import Pagination from '@/components/pagination/Index.vue';
 

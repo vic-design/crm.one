@@ -14,10 +14,14 @@ class ClientDetailType extends Model
 {
     use HasFactory, LogsActivity, Loggable;
 
-    protected $fillable = ['name', 'client_type', 'is_system'];
+    protected $fillable = [
+        'name',
+        'client_types',
+        'is_system',
+    ];
 
     protected $casts = [
-        'client_type' => ClientDetailTypeScope::class,
+        'client_types' => 'array',
         'is_system' => 'boolean',
     ];
 
@@ -27,7 +31,7 @@ class ClientDetailType extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'client_type', 'is_system'])
+            ->logOnly(['name', 'client_types', 'is_system'])
             ->logOnlyDirty()
             ->useLogName('client_detail_types')
             ->setDescriptionForEvent(fn(string $eventName) => "Тип детали \"{$this->name}\" был {$this->getActionLabel($eventName)}");
