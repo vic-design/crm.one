@@ -8,6 +8,9 @@ class UserPolicy
 {
     /**
      * Adnin rights.
+     * @param \App\Models\User $user
+     * @param string $ability
+     * @return boolean|null
      */
     public function before(User $user, string $ability): ?bool
     {
@@ -20,6 +23,9 @@ class UserPolicy
 
     /**
      * View user.
+     * @param \App\Models\User $currentUser
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function view(User $currentUser, User $user): bool
     {
@@ -28,6 +34,9 @@ class UserPolicy
 
     /**
      * Edit user.
+     * @param \App\Models\User $currentUser
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function update(User $currentUser, User $user): bool
     {
@@ -37,6 +46,9 @@ class UserPolicy
     /**
      * Delete user.
      * Can't remove self or admin.
+     * @param \App\Models\User $currentUser
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function delete(User $currentUser, User $user): bool
     {
@@ -53,6 +65,9 @@ class UserPolicy
 
     /**
      * Restore user.
+     * @param \App\Models\User $currentUser
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function restore(User $currentUser, User $user): bool
     {
@@ -61,6 +76,9 @@ class UserPolicy
 
     /**
      * Force delete
+     * @param \App\Models\User $currentUser
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function forceDelete(User $currentUser, User $user): bool
     {

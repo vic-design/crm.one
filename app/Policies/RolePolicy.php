@@ -4,63 +4,118 @@ namespace App\Policies;
 
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class RolePolicy
 {
     /**
-     * Determine whether the user can view any models.
+     * @param \App\Models\User $user
+     * @param string $ability
+     * @return boolean|null
+     */
+    public function before(User $user, string $ability): ?bool
+    {
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+
+        return null;
+    }
+
+    /**
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->can('view roles');
     }
 
     /**
-     * Determine whether the user can view the model.
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
      */
     public function view(User $user, Role $role): bool
     {
-        return false;
+        return $user->can('view roles');
     }
 
     /**
-     * Determine whether the user can create models.
+     * @param \App\Models\User $user
+     * @return boolean
      */
     public function create(User $user): bool
     {
-        return false;
+        return $user->can('create roles');
     }
 
     /**
-     * Determine whether the user can update the model.
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
      */
     public function update(User $user, Role $role): bool
     {
-        return false;
+        return $user->can('edit roles');
     }
 
     /**
-     * Determine whether the user can delete the model.
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
      */
     public function delete(User $user, Role $role): bool
     {
-        return false;
+        if ($role->name === 'admin') {
+            return false;
+        }
+
+        if ($role->users()->exists()) {
+            return false;
+        }
+
+        return $user->can('delete roles');
     }
 
     /**
-     * Determine whether the user can restore the model.
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
      */
     public function restore(User $user, Role $role): bool
     {
-        return false;
+        return $this->update($user, $role);
     }
 
     /**
-     * Determine whether the user can permanently delete the model.
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
      */
     public function forceDelete(User $user, Role $role): bool
     {
         return false;
+    }
+
+    /**
+     * Attach role.
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
+     */
+    public function assign(User $user, Role $role): bool
+    {
+        return $user->can('edit users');
+    }
+
+    /**
+     * Detach role
+     * @param \App\Models\User $user
+     * @param \App\Models\Role $role
+     * @return boolean
+     */
+    public function revoke(User $user, Role $role): bool
+    {
+        return $user->can('edit users');
     }
 }

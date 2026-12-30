@@ -70,6 +70,8 @@ class RolesController extends Controller
      */
     public function store(RolesCreateRequest $request): RedirectResponse
     {
+        $this->authorize('create', Role::class);
+
         $validated = $request->validated();
 
         DB::transaction(function () use ($validated) {
@@ -93,9 +95,12 @@ class RolesController extends Controller
      * @param RolesUpdateRequest $request
      * @return RedirectResponse
      */
-    public function update(Role $role, RolesUpdateRequest $request): RedirectResponse
+    public function update(RolesUpdateRequest $request, Role $role): RedirectResponse
     {
+        $this->authorize('update', $role);
+
         $validated = $request->validated();
+
         DB::transaction(function () use ($validated, $role) {
             $role->update([
                 'name' => $validated['name'],
@@ -109,6 +114,7 @@ class RolesController extends Controller
             ->with('success', 'Роль успешно обновлена');
     }
 
+
     /**
      * Summary of destroy
      * @param Role $role
@@ -116,15 +122,7 @@ class RolesController extends Controller
      */
     public function destroy(Role $role): RedirectResponse
     {
-        if ($role->users()->exists()) {
-            return redirect()->back()
-                ->with('error', 'Нельзя удалить роль, к которой привязаны пользователи');
-        }
-
-        if ($role->name === 'admin') {
-            return redirect()->back()
-                ->with('error', 'Удаление корневой роли администратора запрещено системой');
-        }
+        $this->authorize('delete', $role);
 
         $role->delete();
 
@@ -142,7 +140,11 @@ class RolesController extends Controller
         $validated = $request->validated();
 
         $user = User::findOrFail($validated['user_id']);
-        $user->assignRole($validated['role_name']);
+        $role = Role::where('name', $validated['role_name'])->firstOrFail();
+
+        $this->authorize('update', $role);
+
+        $user->assignRole($role);
 
         return redirect()->back()->with('success', 'Роль успешно назначена');
     }
@@ -157,7 +159,11 @@ class RolesController extends Controller
         $validated = $request->validated();
 
         $user = User::findOrFail($validated['user_id']);
-        $user->removeRole($validated['role_name']);
+        $role = Role::where('name', $validated['role_name'])->firstOrFail();
+
+        $this->authorize('update', $role);
+
+        $user->removeRole($role);
 
         return redirect()->back()->with('success', 'Роль успешно отозвана');
     }
