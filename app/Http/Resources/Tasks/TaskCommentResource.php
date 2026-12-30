@@ -22,6 +22,8 @@ class TaskCommentResource extends JsonResource
             ],
             'can_delete' => $currentUser->hasRole('admin')
                 || $this->user_id === $currentUser->id,
+            'can_edit' => $currentUser->hasRole('admin')
+                || $this->user_id === $currentUser->id,
         ];
     }
 }

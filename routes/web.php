@@ -58,6 +58,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('task-worklogs/{worklog}', [TaskWorklogsController::class, 'destroy'])->name('tasks.worklogs.destroy');
     Route::post('tasks/{task}/attachments', [TaskAttachmentsController::class, 'store'])->name('tasks.attachments.store');
     Route::delete('task-attachments/{media}', [TaskAttachmentsController::class, 'destroy'])->name('tasks.attachments.destroy');
+    Route::patch('tasks/{task}/observers', [TasksController::class, 'observers'])->name('tasks.observers');
+    Route::patch('task-comments/{comment}', [TaskCommentsController::class, 'update'])->name('tasks.comments.update');
+    Route::patch('task-worklogs/{worklog}', [TaskWorklogsController::class, 'update'])->name('tasks.worklogs.update');
 
     Route::prefix('api')->name('api.')->group(function () {
         Route::get('/tags', [TagsController::class, 'all'])->name('tags.all');

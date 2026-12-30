@@ -37,6 +37,7 @@ export interface Task {
     observers?: TaskUser[];
     clients?: TaskClient[];
     comments_count?: number;
+    can_update?: boolean;
 }
 
 export interface TaskComment {
@@ -46,6 +47,7 @@ export interface TaskComment {
     created_at: string;
     author: TaskUser;
     can_delete: boolean;
+    can_edit: boolean;
 }
 
 export interface TaskWorklog {
@@ -55,6 +57,7 @@ export interface TaskWorklog {
     description: string;
     author: TaskUser;
     can_delete: boolean;
+    can_edit: boolean;
 }
 
 export interface TaskAttachment {

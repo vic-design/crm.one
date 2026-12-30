@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\TaskStatus;
 use App\Http\Concerns\ProvidesTaskFormOptions;
 use App\Http\Requests\Tasks\TaskAssigneeRequest;
+use App\Http\Requests\Tasks\TaskObserversRequest;
 use App\Http\Requests\Tasks\TaskStatusRequest;
 use App\Http\Requests\Tasks\TaskStoreRequest;
 use App\Http\Requests\Tasks\TaskUpdateRequest;
@@ -51,6 +52,10 @@ class TasksController extends Controller
             ->when(!$includeArchive, fn ($query) => $query->where('status', '!=', TaskStatus::ARCHIVE->value))
             ->latest()
             ->get();
+
+        $tasks->each(function (Task $task) use ($currentUser) {
+            $task->setAttribute('can_update', $currentUser->can('update', $task));
+        });
 
         return Inertia::render('Tasks/Index', [
             'tasks' => $tasks,
@@ -99,6 +104,7 @@ class TasksController extends Controller
         'canChangeAssignee' => $currentUser->can('changeAssignee', $task),
         'canAttach' => $currentUser->can('attach', $task),
         'isObserving' => $task->observers->contains('id', $currentUser->id),
+        'canManageObservers' => $currentUser->can('manageObservers', $task),
     ]);
 }
 
@@ -217,5 +223,24 @@ class TasksController extends Controller
         $task->delete();
 
         return redirect()->route('tasks.index')->with('success', 'Задача удалена');
+    }
+
+    /**
+     * @param \App\Http\Requests\Tasks\TaskObserversRequest $request
+     * @param \App\Models\Task $task
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function observers(TaskObserversRequest $request, Task $task): RedirectResponse
+    {
+        // Creator and performer can't be an observers
+        $observerIds = collect($request->validated()['observers'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn (int $id) => $id === $task->creator_id || $id === $task->assignee_id)
+            ->values()
+            ->all();
+
+        $task->observers()->sync($observerIds);
+
+        return back();
     }
 }

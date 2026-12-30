@@ -125,4 +125,15 @@ class TaskPolicy
             || $task->isAssignedTo($user)
             || $task->observers()->where('users.id', $user->id)->exists();
     }
+
+    /**
+     * Creator and performer only can manage observers
+     * @param \App\Models\User $user
+     * @param \App\Models\Task $task
+     * @return boolean
+     */
+    public function manageObservers(User $user, Task $task): bool
+    {
+        return $task->isCreatedBy($user) || $task->isAssignedTo($user);
+    }
 }

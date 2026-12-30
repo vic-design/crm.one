@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Tasks\TaskCommentStoreRequest;
+use App\Http\Requests\Tasks\TaskCommentUpdateRequest;
 use App\Models\Task;
 use App\Models\TaskComment;
 use Illuminate\Http\RedirectResponse;
@@ -39,6 +40,20 @@ class TaskCommentsController extends Controller
         abort_unless($user->hasRole('admin') || $comment->user_id === $user->id, 403);
 
         $comment->delete();
+
+        return back();
+    }
+
+    /**
+     * @param \App\Http\Requests\Tasks\TaskCommentUpdateRequest $request
+     * @param \App\Models\TaskComment $comment
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function update(TaskCommentUpdateRequest $request, TaskComment $comment): RedirectResponse
+    {
+        $comment->update([
+            'body' => $request->validated()['body'],
+        ]);
 
         return back();
     }

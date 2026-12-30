@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Tasks\TaskWorklogStoreRequest;
+use App\Http\Requests\Tasks\TaskWorklogUpdateRequest;
 use App\Models\Task;
 use App\Models\TaskWorklog;
 use Illuminate\Http\RedirectResponse;
@@ -36,6 +37,18 @@ class TaskWorklogsController extends Controller
         abort_unless($user->hasRole('admin') || $worklog->user_id === $user->id, 403);
 
         $worklog->delete();
+
+        return back();
+    }
+
+    /**
+     * @param \App\Http\Requests\Tasks\TaskWorklogUpdateRequest $request
+     * @param \App\Models\TaskWorklog $worklog
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function update(TaskWorklogUpdateRequest $request, TaskWorklog $worklog): RedirectResponse
+    {
+        $worklog->update($request->validated());
 
         return back();
     }
